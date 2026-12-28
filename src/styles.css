@@ -1397,7 +1397,7 @@ input:not([type='checkbox']):focus {
 
 .timer-bar {
   fill: none;
-  stroke: var(--text);
+  stroke: var(--timer-color, var(--text));
   stroke-linecap: round;
   transition: stroke-dashoffset 0.3s linear;
 }
@@ -1738,4 +1738,34 @@ input:not([type='checkbox']):focus {
 
 .mini-toggle.too-few {
   opacity: 0.45;
+}
+
+/* Timer-Arten: Regel = hellblau, Aufgabe = grün */
+.kind-rule {
+  --timer-color: #64d2ff;
+}
+
+.kind-task {
+  --timer-color: #30d158;
+}
+
+.timer-ring.kind-rule .timer-track,
+.timer-ring.kind-task .timer-track {
+  fill: color-mix(in srgb, var(--timer-color) 8%, transparent);
+}
+
+.timer-kind {
+  align-self: flex-start;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #000;
+  background: var(--timer-color);
+}
+
+.dock-item .dock-label {
+  color: var(--timer-color, var(--muted));
 }

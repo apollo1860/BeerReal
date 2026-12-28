@@ -48,7 +48,7 @@ export function TimerRing({
 
   return (
     <div
-      className={`timer-ring ${done ? 'done' : ''} ${!started ? 'idle' : ''} ${paused ? 'paused' : ''} ${left < 10_000 && !done && started && !paused ? 'urgent' : ''}`}
+      className={`timer-ring kind-${timer.kind} ${done ? 'done' : ''} ${!started ? 'idle' : ''} ${paused ? 'paused' : ''} ${left < 10_000 && !done && started && !paused ? 'urgent' : ''}`}
       style={{ width: size, height: size }}
       onClick={!done ? onToggle : undefined}
       role={onToggle && !done ? 'button' : undefined}
@@ -165,6 +165,7 @@ export function CardTimer({
         <TimerRing timer={timer} now={now} size={112} />
       </div>
       <div className="card-timer-side">
+        <span className={`timer-kind kind-${timer.kind}`}>{timer.kind === 'rule' ? 'Regel' : 'Aufgabe'}</span>
         <span className="timer-label">{timer.label}</span>
         <span className="muted small">{timer.endsAt === null
             ? 'Antippen zum Starten'
@@ -190,7 +191,7 @@ export function TimerDock({ timers, now, send }: { timers: GameTimer[]; now: num
   return (
     <div className="timer-dock">
       {timers.map((t) => (
-        <div key={t.id} className="dock-item" title={t.text}>
+        <div key={t.id} className={`dock-item kind-${t.kind}`} title={t.text}>
           <TimerRing timer={t} now={now} size={54} onToggle={() => send({ type: 'toggleTimer', timerId: t.id })} />
           <span className="dock-label">{t.label}</span>
         </div>
