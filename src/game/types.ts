@@ -191,6 +191,8 @@ export interface Announcement {
   sips?: Record<PlayerId, number>;
   /** Wer das ausgelöst hat – bekommt die Einblendung selbst nicht */
   actorId?: PlayerId;
+  /** Muss von jedem mit „OK“ weggetippt werden (schließt sich nie von selbst) */
+  sticky?: boolean;
 }
 
 export type Tempo = 'chill' | 'normal' | 'chaos';

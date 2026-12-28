@@ -236,6 +236,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
         addFeed(s, ctx, '🕵️', `${me.name} hat eine geheime Mission erfüllt: „${mission.text}“ – und darf ${sips(mission.reward)} verteilen!`);
         announce(s, ctx, {
           icon: '🕵️',
+          sticky: true,
           title: `${me.name} hat eine geheime Mission geschafft!`,
           text: `„${mission.text}“ – ${me.name} verteilt gleich ${sips(mission.reward)}.`,
           actorId: by,
@@ -247,6 +248,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
         addFeed(s, ctx, '🏳️', `${me.name} gibt eine geheime Mission auf: „${mission.text}“ – ${me.name} trinkt ${sips(mission.penalty)}.`);
         announce(s, ctx, {
           icon: '🏳️',
+          sticky: true,
           title: `${me.name} gibt eine geheime Mission auf!`,
           text: `Geheime Mission: „${mission.text}“`,
           sips: { [by]: mission.penalty },
@@ -304,6 +306,8 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       addFeed(s, ctx, '🍺', `${me.name} verteilt: ${list}.`);
       announce(s, ctx, {
         icon: dist.icon ?? '🍺',
+        // Belohnung für eine geheime Mission: muss jeder selbst wegtippen
+        sticky: dist.icon === '🕵️',
         title: dist.title ? `${dist.title} ${me.name} verteilt ${sips(total)}` : `${me.name} verteilt ${sips(total)}`,
         text: dist.reason,
         sips: Object.fromEntries(entries),
@@ -408,6 +412,7 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
     addFeed(s, ctx, '⏰', `${playerName(s, mission.playerId)} hat eine geheime Mission nicht rechtzeitig geschafft: „${mission.text}“ – trinkt ${sips(mission.penalty)}.`);
     announce(s, ctx, {
       icon: '⏰',
+          sticky: true,
       title: `${playerName(s, mission.playerId)} hat eine geheime Mission verpennt!`,
       text: `„${mission.text}“`,
       sips: { [mission.playerId]: mission.penalty },

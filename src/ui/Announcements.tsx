@@ -44,18 +44,18 @@ export function Announcements({ view, autoCloseMs }: { view: PlayerView; autoClo
   // Testmodus: Bots erzeugen viele Einblendungen – die schließen sich dort von selbst
   const currentId = current?.id;
   useEffect(() => {
-    if (!currentId || !autoCloseMs) return;
+    if (!currentId || !autoCloseMs || current?.sticky) return;
     const t = window.setTimeout(() => markSeen(currentId), autoCloseMs);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentId, autoCloseMs]);
+  }, [currentId, autoCloseMs, current?.sticky]);
 
   if (!current) return null;
   const entries = Object.entries(current.sips ?? {}).sort(([a], [b]) => (a === view.me ? -1 : b === view.me ? 1 : 0));
   const mine = current.sips?.[view.me];
 
   return (
-    <div className="sheet-backdrop announce-backdrop" onClick={() => markSeen(current.id)}>
+    <div className="sheet-backdrop announce-backdrop" onClick={() => !current.sticky && markSeen(current.id)}>
       <section className={`announce ${entries.length > 0 ? 'with-sips' : ''}`} key={current.id} onClick={(e) => e.stopPropagation()}>
         <div className="announce-icon"><Ico e={current.icon} /></div>
         <h2>{current.title}</h2>

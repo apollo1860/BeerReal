@@ -154,12 +154,14 @@ describe('Geheime Missionen', () => {
     const ann = g.state.announcements.at(-1)!;
     expect(ann.title).toContain('geheime Mission geschafft');
     expect(ann.actorId).toBe(a.playerId);
+    expect(ann.sticky).toBe(true);
     const dist = g.state.distributions.find((d) => d.playerId === a.playerId)!;
     const receiver = g.state.players.find((p) => p.id !== a.playerId)!.id;
     g.act({ type: 'distribute', by: a.playerId, distributionId: dist.id, allocation: { [receiver]: a.reward } });
     expect(g.state.announcements.at(-1)!.sips).toEqual({ [receiver]: a.reward });
     expect(g.state.announcements.at(-1)!.text).toContain(a.text);
     expect(g.state.announcements.at(-1)!.title).toContain('Geheime Mission geschafft!');
+    expect(g.state.announcements.at(-1)!.sticky).toBe(true);
 
     const before = g.state.players.find((p) => p.id === b.playerId)!.stats.sipsDrunk;
     g.act({ type: 'resolveMission', by: b.playerId, missionId: b.id, success: false });
