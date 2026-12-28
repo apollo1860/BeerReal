@@ -53,7 +53,8 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   // --- Aufgaben -----------------------------------------------------------
   c('task', '{p1}, mach 10 Liegestütze – oder trink {n}.', { sips: [2, 3] }),
   c('task', '{p1}, erzähl deinen peinlichsten Moment – oder trink {n}.', { sips: [2, 4] }),
-  c('task', '{p1}, imitiere {p2}, bis jemand errät, wen du nachmachst. Sonst trinkst du {n}.', { sips: [2, 2] }),
+  c('task', '{p1} imitiert jemanden aus der Runde – wen, steht nur auf {p1}s Handy. Wer es zuerst errät, darf {n} verteilen. Errät es keiner, trinkt {p1} {n}.', { sips: [2, 2], secret: 'Du imitierst {p2}.' }),
+  c('task', '{p1} beschreibt jemanden aus der Runde, ohne Namen, Aussehen oder Kleidung zu nennen. Errät es keiner nach 3 Tipps, trinkt {p1} {n}.', { sips: [2, 3], secret: 'Du beschreibst {p2}.' }),
   c('task', '{p1}, zeig das letzte Foto in deiner Galerie – oder trink {n}.', { sips: [3, 4] }),
   c('task', '{p1}, lies die letzte Nachricht vor, die du geschrieben hast – oder trink {n}.', { sips: [2, 4] }),
   c('task', '{p1} muss bis zur nächsten Karte mit Akzent reden. Wer drauf reinfällt und lacht, trinkt 1.'),
@@ -62,12 +63,17 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('task', '{p1}, tausch für die nächsten 3 Karten den Platz mit {p2}.'),
   c('task', '{p1}, rede bis zur nächsten Karte nur in Reimen. Jeder Fehler: 1 Schluck.'),
   c('task', '{p1}, zeig deine meistgenutzte App und die Bildschirmzeit von heute – oder trink {n}.', { sips: [2, 3] }),
-  c('task', '{p1}, lass {p2} ein Wort aussuchen, das du in den nächsten 10 Minuten in jeden Satz einbauen musst.'),
+  c('task', '{p1}, lass {p2} ein Wort aussuchen, das du in den nächsten 10 Minuten in jeden Satz einbauen musst.', { timer: { label: 'Wort einbauen', seconds: 600 } }),
   c('task', '{p1} und {p2}: Starrwettbewerb! Wer zuerst lacht oder wegschaut, trinkt {n}.', { sips: [2, 3] }),
   c('task', '{p1}, mach ein Selfie mit dem schlimmsten Gesichtsausdruck und zeig es allen. Oder trink {n}.', { sips: [2, 3] }),
   c('task', '{p1}, erzähl was, das niemand hier über dich weiß. Oder trink {n}.', { sips: [2, 4] }),
-  c('task', '{p1}, gib {p2} eine Massage für 30 Sekunden – oder ihr trinkt beide {n}.', { sips: [2, 2], spicy: true }),
-  c('task', '{p1}, flirte 30 Sekunden lang mit der Wand. Wer lacht, trinkt 1.'),
+  c('task', '{p1}, gib {p2} eine Massage für 30 Sekunden – oder ihr trinkt beide {n}.', { sips: [2, 2], spicy: true, timer: { label: 'Massage', seconds: 30 } }),
+  c('task', '{p1}, flirte 30 Sekunden lang mit der Wand. Wer lacht, trinkt 1.', { timer: { label: 'Wand-Flirt', seconds: 30 } }),
+  c('task', '{p1} und {p2}: 20 Sekunden Blickkontakt. Wer zuerst lacht oder wegschaut, trinkt {n}.', { sips: [2, 2], timer: { label: 'Blickkontakt', seconds: 20 } }),
+  c('task', '{p1}, erzähl 45 Sekunden lang ohne Pause etwas über {p2}. Stockst du, trinkst du {n}.', { sips: [2, 3], timer: { label: 'Redezeit', seconds: 45 } }),
+  c('task', '{p1} darf 5 Minuten lang nur flüstern. Jedes laute Wort: 1 Schluck.', { timer: { label: 'Nur flüstern', seconds: 300 } }),
+  c('task', '{p1} und {p2} tauschen für 3 Minuten die Getränke. Wer vorher zurücktauscht, trinkt {n}.', { sips: [2, 3], timer: { label: 'Getränketausch', seconds: 180 } }),
+  c('task', '{p1}, halte 60 Sekunden lang dein Getränk über den Kopf. Abgesetzt = {n} Schlücke.', { sips: [2, 3], timer: { label: 'Arm hoch', seconds: 60 } }),
 
   // --- Wer würde eher -----------------------------------------------------
   c('vote', 'Wer würde eher bei einem Date einschlafen?', { sips: [2, 3] }),
@@ -120,14 +126,14 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('neverHaveIEver', 'Ich hab noch nie … in ein Taxi gekotzt. Wer schon, trinkt {n}.', { sips: [2, 3] }),
 
   // --- Regeln -------------------------------------------------------------
-  c('rule', 'Neue Regel: Wer flucht, trinkt 1.'),
-  c('rule', 'Neue Regel: Niemand darf mehr Vornamen sagen. Wer es tut, trinkt 2.'),
-  c('rule', 'Neue Regel: {p1} ist Questionmaster. Wer eine Frage von {p1} beantwortet, trinkt 1.'),
-  c('rule', 'Neue Regel: Nur mit der linken Hand trinken. Erwischt = 2 Schlücke.'),
-  c('rule', 'Neue Regel: Vor jedem Schluck muss man „Prost, {p1}!“ sagen. Vergessen = noch 1.'),
-  c('rule', 'Neue Regel: Wer aufs Handy schaut, ohne dass die App etwas Neues zeigt, trinkt 1.'),
-  c('rule', 'Neue Regel: {p1} ist König/Königin. Wer {p1} nicht mit „Majestät“ anspricht, trinkt 1.'),
-  c('rule', 'Neue Regel: Das Wort „trinken“ ist verboten. Wer es sagt, trinkt 2.'),
+  c('rule', 'Neue Regel: Wer flucht, trinkt 1.', { timer: { label: 'Fluchen verboten' } }),
+  c('rule', 'Neue Regel: Niemand darf mehr Vornamen sagen. Wer es tut, trinkt 2.', { timer: { label: 'Keine Vornamen' } }),
+  c('rule', 'Neue Regel: {p1} ist Questionmaster. Wer eine Frage von {p1} beantwortet, trinkt 1.', { timer: { label: 'Questionmaster' } }),
+  c('rule', 'Neue Regel: Nur mit der linken Hand trinken. Erwischt = 2 Schlücke.', { timer: { label: 'Linke Hand' } }),
+  c('rule', 'Neue Regel: Vor jedem Schluck muss man „Prost, {p1}!“ sagen. Vergessen = noch 1.', { timer: { label: 'Prost sagen' } }),
+  c('rule', 'Neue Regel: Wer aufs Handy schaut, ohne dass die App etwas Neues zeigt, trinkt 1.', { timer: { label: 'Handyverbot' } }),
+  c('rule', 'Neue Regel: {p1} ist König/Königin. Wer {p1} nicht mit „Majestät“ anspricht, trinkt 1.', { timer: { label: 'Majestät' } }),
+  c('rule', 'Neue Regel: Das Wort „trinken“ ist verboten. Wer es sagt, trinkt 2.', { timer: { label: '„Trinken“ verboten' } }),
 
   // --- Kategorien ---------------------------------------------------------
   c('category', '{p1} fängt an: Automarken. Reihum, wer nichts mehr weiß, trinkt {n}.', { sips: [2, 3] }),

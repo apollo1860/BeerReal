@@ -52,7 +52,7 @@ describe('Bots im Autopiloten', () => {
     expect([...kinds].sort()).toEqual(['abc', 'glasklar', 'horses', 'imposter', 'timeline']);
     expect(s.missions.filter((m) => m.status === 'success').length).toBeGreaterThan(0);
     expect(s.missions.filter((m) => m.status === 'failed').length).toBeGreaterThan(0);
-    expect(s.missions.filter((m) => m.status === 'expired').length).toBeGreaterThan(0);
+    expect(s.missions.filter((m) => m.status === 'expired')).toHaveLength(0);
     expect(s.offers.filter((o) => o.status === 'done').length).toBeGreaterThan(0);
     expect(s.offers.filter((o) => o.round > 1).length).toBeGreaterThan(0);
     // Regeln, die nie verletzt sein dürfen

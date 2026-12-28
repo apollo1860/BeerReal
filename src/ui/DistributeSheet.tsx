@@ -23,9 +23,14 @@ export function DistributeSheet({ view, distribution, send }: Props) {
 
   return (
     <div className="sheet-backdrop">
-      <section className="sheet">
-        <h3>🍺 Du darfst {sips(distribution.sips)} verteilen!</h3>
-        <p className="muted">{distribution.reason}</p>
+      <section className="sheet distribute-sheet">
+        <div className="distribute-icon">{distribution.icon ?? '🍺'}</div>
+        {distribution.title && <div className="distribute-why">{distribution.title}</div>}
+        <h3>Du darfst {sips(distribution.sips)} verteilen!</h3>
+        <p className="muted">
+          {distribution.title === 'Karte' ? 'Laut Karte: ' : 'Dafür: '}
+          {distribution.reason}
+        </p>
         <ul className="distribute-list">
           {others.map((p) => (
             <li key={p.id}>

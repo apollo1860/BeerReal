@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { sips } from '../game/engine';
 import type { ClientAction, SecretMission } from '../game/types';
 import { Notification } from './Brand';
-import { Countdown, formatRemaining } from './Countdown';
+import { formatRemaining } from './Countdown';
 
 interface Props {
   mission: SecretMission;
@@ -24,9 +24,10 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
 
   return (
     <section className="panel secret">
+      <div className="kind-badge secret-badge">🤫 Geheim · nur du</div>
       <div className="secret-head">
-        <Notification title="⚠️ Zeit für BeerReal. ⚠️" right={<Countdown until={mission.deadline} now={now} total={mission.deadline - mission.issuedAt} />}>
-          <div className="muted small">Nur für dich. Lass dich nicht erwischen.</div>
+        <Notification title="⚠️ Zeit für BeerReal. ⚠️" right={<span className="muted small">seit {formatRemaining(now - mission.issuedAt)}</span>}>
+          <div className="muted small">Nur für dich. Kein Zeitlimit – lass dich nicht erwischen.</div>
         </Notification>
         <button className="icon-btn small" aria-label="Einklappen" title="Einklappen" onClick={onCollapse}>
           ▴
@@ -47,7 +48,7 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
             <p>{mission.text}</p>
             {mission.proof && <p className="muted">Beweis: {mission.proof}</p>}
             <p className="muted">
-              Geschafft: {sips(mission.reward)} verteilen · Erwischt/Zeit um: {sips(mission.penalty)} trinken
+              Geschafft: {sips(mission.reward)} verteilen · Aufgeben oder erwischt: {sips(mission.penalty)} trinken
             </p>
           </>
         ) : (
@@ -61,12 +62,14 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
             ✅ Geschafft
           </button>
           <button className="btn ghost" onClick={() => setConfirming(false)}>
-            ❌ Erwischt
+            🏳️ Aufgeben
           </button>
         </div>
       ) : (
         <div className="row">
-          <span className="grow">{confirming ? 'Wirklich geschafft? Die Mission wird für alle aufgedeckt.' : 'Wirklich aufgeben?'}</span>
+          <span className="grow">{confirming
+              ? 'Wirklich geschafft? Die Mission wird für alle aufgedeckt.'
+              : `Aufgeben (oder erwischt)? Du trinkst ${sips(mission.penalty)}.`}</span>
           <button className="btn" onClick={() => send({ type: 'resolveMission', missionId: mission.id, success: confirming })}>
             Ja
           </button>
@@ -80,13 +83,15 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
 }
 
 /**
- * Eingeklappte Mission: nur eine unscheinbare Restzeit oben in der Leiste,
- * ohne Icon oder Text – sieht aus wie eine Uhr. Antippen klappt wieder auf.
+ * Eingeklappte Mission: schmale, neutrale Leiste an derselben Stelle –
+ * verrät nichts über den Inhalt, ist aber gut wiederzufinden.
  */
 export function CollapsedMission({ mission, now, onExpand }: { mission: SecretMission; now: number; onExpand: () => void }) {
   return (
     <button className="collapsed-mission" aria-label="Nachricht aufklappen" onClick={onExpand}>
-      {formatRemaining(mission.deadline - now)}
+      <span>📩 Deine Nachricht</span>
+      <span className="collapsed-time">seit {formatRemaining(now - mission.issuedAt)}</span>
+      <span className="muted">▾</span>
     </button>
   );
 }

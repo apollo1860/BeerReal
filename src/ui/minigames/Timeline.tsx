@@ -68,7 +68,7 @@ export function TimelineView({ view, mini, send }: MiniProps<TimelineMini>) {
               );
             })}
           </ul>
-          {isHost ? (
+          {mini.result ? null : isHost ? (
             <button className="btn primary" onClick={() => move({ a: 'next' })}>
               {mini.index >= mini.rounds ? 'Zum Ergebnis' : 'Nächstes Lied'}
             </button>

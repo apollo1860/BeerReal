@@ -77,9 +77,10 @@ export class BotConnection extends BaseConnection {
   }
 
   /** Bots hinzufügen (nur in der Lobby). */
-  addBot() {
-    const used = new Set(this.state.players.map((p) => p.name));
-    const name = BOT_NAMES.find((n) => !used.has(n)) ?? `Bot ${this.state.players.length + 1}`;
+  addBot(wanted?: string) {
+    const used = new Set(this.state.players.map((p) => p.name.toLowerCase()));
+    let name = wanted?.trim() && !used.has(wanted.trim().toLowerCase()) ? wanted.trim() : undefined;
+    name ??= BOT_NAMES.find((n) => !used.has(n.toLowerCase())) ?? `Bot ${this.state.players.length + 1}`;
     try {
       this.dispatch({ type: 'join', by: `bot-${uid()}`, name });
     } catch (err) {
@@ -184,12 +185,12 @@ export class BotConnection extends BaseConnection {
   }
 }
 
-export function createTestRoom(name: string, bots: number): BotConnection {
+export function createTestRoom(name: string, botNames: string[]): BotConnection {
   const me = uid();
   const state = createGame(TEST_CODE, { id: me, name }, Date.now());
   const session: Session = { code: TEST_CODE, playerId: me, name: state.players[0].name, isHost: true };
   const conn = new BotConnection(session, { state, me, controlled: me, shift: 0, autopilot: false, speed: 'normal' });
-  for (let i = 0; i < bots; i++) conn.addBot();
+  for (const botName of botNames) conn.addBot(botName);
   return conn;
 }
 

@@ -41,6 +41,27 @@ export interface CardTemplate {
   spicy?: boolean;
   /** {p1} darf die {n} Schlucke direkt in der App verteilen */
   distribute?: boolean;
+  /**
+   * Karte mit eingebautem Timer. label = 2–3 Worte, wofür der Timer steht.
+   * seconds fehlt bei Regeln: Die laufen zufällig 3–10 Minuten.
+   */
+  timer?: { label: string; seconds?: number };
+  /** Geheimer Zusatz, den nur {p1} auf dem eigenen Handy sieht (z. B. wen man nachmachen soll) */
+  secret?: string;
+}
+
+/** Ein Timer aus einer Karte. Läuft weiter, auch wenn schon die nächste Karte dran ist. */
+export interface GameTimer {
+  id: string;
+  cardId: string;
+  kind: 'rule' | 'task';
+  /** 2–3 Worte, wofür der Timer steht */
+  label: string;
+  /** Kartentext (bei Regeln: die Regel selbst) */
+  text: string;
+  durationMs: number;
+  /** null = noch nicht gestartet (Aufgaben startet man per Antippen) */
+  endsAt: number | null;
 }
 
 export interface VoteResult {
@@ -58,6 +79,9 @@ export interface ActiveCard {
   /** nur bei kind === 'vote': Wähler -> Gewählter */
   votes?: Record<PlayerId, PlayerId>;
   result?: VoteResult;
+  timerId?: string;
+  /** Nur {p1} sieht den Text; alle anderen sehen nur, dass es etwas Geheimes gibt. */
+  secret?: { playerId: PlayerId; text: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -90,7 +114,8 @@ export interface SecretMission {
   reward: number;
   penalty: number;
   issuedAt: number;
-  deadline: number;
+  /** null = kein Zeitlimit (man gibt selbst auf). Alte Spielstände haben noch eine Frist. */
+  deadline: number | null;
   status: MissionStatus;
   resolvedAt?: number;
 }
@@ -135,7 +160,11 @@ export interface Distribution {
   id: string;
   playerId: PlayerId;
   sips: number;
+  /** Wofür genau (z. B. der Missionstext) */
   reason: string;
+  /** Kurz und groß: wofür man verteilen darf, z. B. „Geheime Mission geschafft!“ */
+  title?: string;
+  icon?: string;
   createdAt: number;
 }
 
@@ -313,6 +342,8 @@ export interface GameState {
   /** Seit wann Angebote wegen einer Mini-Runde pausiert sind (null = laufen) */
   offersPausedAt: number | null;
   rule: { text: string; setAt: number } | null;
+  /** Laufende Timer aus Karten (Aufgaben und Regeln) */
+  timers?: GameTimer[];
   missions: SecretMission[];
   offers: Offer[];
   distributions: Distribution[];
@@ -341,6 +372,7 @@ export type ClientAction =
   | { type: 'nextCard'; currentCardId: string | null }
   | { type: 'vote'; cardId: string; targetId: PlayerId }
   | { type: 'revealVotes'; cardId: string }
+  | { type: 'startTimer'; timerId: string }
   | { type: 'resolveMission'; missionId: string; success: boolean }
   | { type: 'respondOffer'; offerId: string; accept: boolean }
   | { type: 'completeOffer'; offerId: string; done: boolean }

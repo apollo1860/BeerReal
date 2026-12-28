@@ -121,14 +121,12 @@ describe('Geheime Missionen', () => {
     expect(new Set(owners).size).toBe(3);
   });
 
-  it('Zeitlimit liegt zwischen 3 und 10 Minuten und die Mission ist nur für den Empfänger sichtbar', () => {
+  it('Missionen haben kein Zeitlimit und sind nur für den Empfänger sichtbar', () => {
     const g = setup(4);
     g.act({ type: 'start', by: 'p1' });
     const s = structuredClone(g.state);
     const mission = issueMission(s, g.ctx())!;
-    const minutes = (mission.deadline - mission.issuedAt) / 60_000;
-    expect(minutes).toBeGreaterThanOrEqual(3);
-    expect(minutes).toBeLessThanOrEqual(10);
+    expect(mission.deadline).toBeNull();
     expect(mission.targetIds).not.toContain(mission.playerId);
 
     const other = s.players.find((p) => p.id !== mission.playerId)!.id;
@@ -138,7 +136,7 @@ describe('Geheime Missionen', () => {
     expect(privateView(s, mission.playerId).missions).toHaveLength(1);
   });
 
-  it('Erfolg -> verteilen, Misserfolg -> Strafschlücke, Ablauf -> Strafschlücke', () => {
+  it('Erfolg -> verteilen, Aufgeben -> Strafschlücke, ohne Aufgeben läuft nichts ab', () => {
     const g = setup(3);
     g.act({ type: 'start', by: 'p1' });
     const s = structuredClone(g.state);
@@ -161,14 +159,15 @@ describe('Geheime Missionen', () => {
     g.act({ type: 'distribute', by: a.playerId, distributionId: dist.id, allocation: { [receiver]: a.reward } });
     expect(g.state.announcements.at(-1)!.sips).toEqual({ [receiver]: a.reward });
     expect(g.state.announcements.at(-1)!.text).toContain(a.text);
+    expect(g.state.announcements.at(-1)!.title).toContain('Geheime Mission geschafft!');
 
     const before = g.state.players.find((p) => p.id === b.playerId)!.stats.sipsDrunk;
     g.act({ type: 'resolveMission', by: b.playerId, missionId: b.id, success: false });
     expect(g.state.players.find((p) => p.id === b.playerId)!.stats.sipsDrunk).toBe(before + b.penalty);
 
     expect(() => g.act({ type: 'resolveMission', by: a.playerId, missionId: c.id, success: true })).toThrow();
-    g.advance(11 * 60_000);
-    expect(g.state.missions.find((m) => m.id === c.id)!.status).toBe('expired');
+    g.advance(3 * 60 * 60_000);
+    expect(g.state.missions.find((m) => m.id === c.id)!.status).toBe('active');
   });
 
   it('Tick verschickt Missionen automatisch', () => {
@@ -323,5 +322,84 @@ describe('Missionen mit und ohne Zielperson', () => {
     expect(open + targeted).toBeGreaterThan(100);
     expect(share).toBeGreaterThan(0.55);
     expect(share).toBeLessThan(0.75);
+  });
+});
+
+describe('Timer aus Karten', () => {
+  function drawUntil(g: ReturnType<typeof setup>, pred: (s: GameState) => boolean) {
+    for (let i = 0; i < 500; i++) {
+      if (g.state.card && pred(g.state)) return;
+      g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card?.id ?? null });
+    }
+    throw new Error('Karte nicht gefunden');
+  }
+  function game() {
+    const g = setup(3);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
+    g.act({ type: 'start', by: 'p1' });
+    return g;
+  }
+
+  it('Regeln laufen sofort 3–10 Minuten, nie zweimal hintereinander gleich lang, und enden mit Feed', () => {
+    const g = game();
+    const lengths: number[] = [];
+    for (let k = 0; k < 6; k++) {
+      drawUntil(g, (s) => s.card!.kind === 'rule');
+      const t = g.state.timers!.find((x) => x.id === g.state.card!.timerId)!;
+      expect(t.kind).toBe('rule');
+      expect(t.endsAt).not.toBeNull();
+      expect(t.durationMs).toBeGreaterThanOrEqual(3 * 60_000);
+      expect(t.durationMs).toBeLessThanOrEqual(10 * 60_000);
+      expect(g.state.card!.text).toMatch(/^Neue Regel für \d+ Minuten:/);
+      if (lengths.length && g.state.timers!.filter((x) => x.kind === 'rule').length > 1) expect(t.durationMs).not.toBe(lengths.at(-1));
+      lengths.push(t.durationMs);
+      g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card!.id });
+    }
+    expect(g.state.timers!.length).toBeLessThanOrEqual(4);
+    g.advance(11 * 60_000);
+    expect(g.state.timers).toHaveLength(0);
+    expect(g.state.rule).toBeNull();
+    expect(g.state.feed.some((f) => f.text.startsWith('Regel vorbei'))).toBe(true);
+  });
+
+  it('Aufgaben-Timer startet erst per Antippen und läuft bei der nächsten Karte weiter', () => {
+    const g = game();
+    drawUntil(g, (s) => s.card!.kind === 'task' && !!s.card!.timerId);
+    const id = g.state.card!.timerId!;
+    expect(g.state.timers!.find((t) => t.id === id)!.endsAt).toBeNull();
+    g.act({ type: 'startTimer', by: 'p2', timerId: id });
+    const t = g.state.timers!.find((x) => x.id === id)!;
+    expect(t.endsAt).toBe(g.ctx().now + t.durationMs);
+    g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card!.id });
+    expect(g.state.timers!.some((x) => x.id === id)).toBe(true);
+    g.advance(t.durationMs + 9_000);
+    expect(g.state.timers!.some((x) => x.id === id)).toBe(false);
+  });
+
+  it('nicht gestartete Aufgaben-Timer verfallen mit der nächsten Karte', () => {
+    const g = game();
+    drawUntil(g, (s) => s.card!.kind === 'task' && !!s.card!.timerId);
+    const id = g.state.card!.timerId!;
+    g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card!.id });
+    expect(g.state.timers!.some((x) => x.id === id)).toBe(false);
+  });
+});
+
+describe('Karten mit geheimem Teil', () => {
+  it('nur die betroffene Person sieht, um wen es geht', () => {
+    const g = setup(4);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
+    g.act({ type: 'start', by: 'p1' });
+    for (let i = 0; i < 800 && !g.state.card?.secret; i++) g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card?.id ?? null });
+    const card = g.state.card!;
+    expect(card.secret).toBeDefined();
+    const owner = card.secret!.playerId;
+    const others = g.state.players.filter((p) => p.id !== owner);
+    // Der Kartentext verrät keine weitere Person
+    for (const p of others) expect(card.text).not.toContain(p.name);
+    expect(viewFor(g.state, owner).card!.secret!.text).toBe(card.secret!.text);
+    expect(card.secret!.text).toMatch(new RegExp(others.map((p) => p.name).join('|')));
+    for (const p of others) expect(viewFor(g.state, p.id).card!.secret!.text).toBe('');
+    expect(publicView(g.state).card!.secret!.text).toBe('');
   });
 });

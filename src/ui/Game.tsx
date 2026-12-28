@@ -10,6 +10,7 @@ import { MiniGameView } from './minigames/MiniGameView';
 import { MINI_GAMES } from '../game/minigames';
 import { offersPaused } from '../game/engine';
 import { CardView } from './CardView';
+import { TimerDock, useTimerDock } from './Timers';
 import { DistributeSheet } from './DistributeSheet';
 import { Feed } from './Feed';
 import { MyOffer, OpenOffers } from './Offers';
@@ -34,6 +35,10 @@ export function Game({ view, conn, send, onLeave }: Props) {
   const myOffer = view.offers.find((o) => o.playerId === view.me && (o.status === 'pending' || o.status === 'accepted')) ?? null;
   const distribution = view.distributions.find((d) => d.playerId === view.me) ?? null;
   const [missionCollapsed, setMissionCollapsed] = useCollapsed(mission?.id);
+  const timerDock = useTimerDock(view);
+  const ruleTimers = (view.timers ?? []).filter(
+    (t) => t.kind === 'rule' && t.endsAt !== null && t.endsAt > now && (view.mini || t.cardId !== view.card?.id),
+  );
 
   // Unauffällig vibrieren, wenn etwas Neues für mich da ist
   useBuzz(mission?.id, [80, 60, 80]);
@@ -46,7 +51,6 @@ export function Game({ view, conn, send, onLeave }: Props) {
       <header className="topbar">
         <div className="topbar-side">
           <span className="code-chip">{view.code}</span>
-          {mission && missionCollapsed && <CollapsedMission mission={mission} now={now} onExpand={() => setMissionCollapsed(false)} />}
         </div>
         <div className="topbar-center">
           <Logo size="sm" />
@@ -108,21 +112,42 @@ export function Game({ view, conn, send, onLeave }: Props) {
         </section>
       )}
 
-      {mission && !missionCollapsed && (
-        <SecretMissionPanel mission={mission} now={now} send={send} onCollapse={() => setMissionCollapsed(true)} />
-      )}
+      {mission &&
+        (missionCollapsed ? (
+          <CollapsedMission mission={mission} now={now} onExpand={() => setMissionCollapsed(false)} />
+        ) : (
+          <SecretMissionPanel mission={mission} now={now} send={send} onCollapse={() => setMissionCollapsed(true)} />
+        ))}
       {myOffer && <MyOffer offer={myOffer} now={now} paused={offersPaused(view)} send={send} />}
 
-      {view.rule && (
-        <div className="rule-chip">
-          📜 <span>{view.rule.text.replace(/^Neue Regel:\s*/, '')}</span>
-        </div>
-      )}
+      <TimerDock timers={timerDock.dockTimers} now={now} send={send} />
+
+      {ruleTimers.length > 0
+        ? ruleTimers.map((t) => (
+            <div key={t.id} className="rule-chip">
+              📜 <span>{t.text.replace(/^Neue Regel[^:]*:\s*/, '')}</span>
+            </div>
+          ))
+        : view.rule &&
+          !view.timers && (
+            <div className="rule-chip">
+              📜 <span>{view.rule.text.replace(/^Neue Regel[^:]*:\s*/, '')}</span>
+            </div>
+          )}
 
       {view.mini ? (
         <MiniGameView view={view} mini={view.mini} send={send} now={now} offset={conn.clockOffset()} />
       ) : (
-        view.card && <CardView view={view} card={view.card} send={send} />
+        view.card && (
+          <CardView
+            view={view}
+            card={view.card}
+            send={send}
+            now={now}
+            timer={timerDock.inCard}
+            onDockTimer={() => view.card?.timerId && timerDock.dock(view.card.timerId)}
+          />
+        )
       )}
 
       <OpenOffers view={view} now={now} paused={offersPaused(view)} />

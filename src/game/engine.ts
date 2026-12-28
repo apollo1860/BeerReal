@@ -23,6 +23,7 @@ import {
   type CardTemplate,
   type EngineContext,
   type GameState,
+  type GameTimer,
   type Offer,
   type Player,
   type PlayerId,
@@ -77,6 +78,7 @@ export function createGame(code: string, host: { id: PlayerId; name: string }, n
     miniRecent: [],
     offersPausedAt: null,
     rule: null,
+    timers: [],
     missions: [],
     offers: [],
     distributions: [],
@@ -138,6 +140,14 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       }
       return s;
 
+    case 'startTimer': {
+      const timer = (s.timers ?? []).find((t) => t.id === action.timerId);
+      if (!timer) throw new GameError('Diesen Timer gibt es nicht mehr.');
+      if (timer.endsAt !== null) return state;
+      timer.endsAt = ctx.now + timer.durationMs;
+      return s;
+    }
+
     case 'startMini':
       requireHost(s, by);
       requirePlaying(s);
@@ -190,7 +200,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       if (action.success) {
         mission.status = 'success';
         me.stats.missionsWon++;
-        addDistribution(s, ctx, by, mission.reward, `Geheime Mission: „${mission.text}“`);
+        addDistribution(s, ctx, by, mission.reward, `„${mission.text}“`, '🕵️', 'Geheime Mission geschafft!');
         addFeed(s, ctx, '🕵️', `${me.name} hat eine geheime Mission erfüllt: „${mission.text}“ – und darf ${sips(mission.reward)} verteilen!`);
         announce(s, ctx, {
           icon: '🕵️',
@@ -202,10 +212,10 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
         mission.status = 'failed';
         me.stats.missionsFailed++;
         drink(s, by, mission.penalty);
-        addFeed(s, ctx, '🚨', `${me.name} ist an einer geheimen Mission gescheitert: „${mission.text}“ – ${me.name} trinkt ${sips(mission.penalty)}.`);
+        addFeed(s, ctx, '🏳️', `${me.name} gibt eine geheime Mission auf: „${mission.text}“ – ${me.name} trinkt ${sips(mission.penalty)}.`);
         announce(s, ctx, {
-          icon: '🚨',
-          title: `${me.name} wurde erwischt!`,
+          icon: '🏳️',
+          title: `${me.name} gibt eine geheime Mission auf!`,
           text: `Geheime Mission: „${mission.text}“`,
           sips: { [by]: mission.penalty },
           actorId: by,
@@ -233,7 +243,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       if (action.done) {
         offer.status = 'done';
         me.stats.offersDone++;
-        addDistribution(s, ctx, by, offer.reward, 'Angebot erfüllt');
+        addDistribution(s, ctx, by, offer.reward, `„${offer.text}“`, '📣', 'Angebot erfüllt!');
         addFeed(s, ctx, '✅', `${me.name} hat „${offer.text}“ durchgezogen und verteilt ${sips(offer.reward)}!`);
       } else {
         offer.status = 'chickened';
@@ -261,8 +271,8 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       const list = entries.map(([id, n]) => `${playerName(s, id)} ${n}`).join(', ');
       addFeed(s, ctx, '🍺', `${me.name} verteilt: ${list}.`);
       announce(s, ctx, {
-        icon: '🍺',
-        title: `${me.name} verteilt ${sips(total)}`,
+        icon: dist.icon ?? '🍺',
+        title: dist.title ? `${dist.title} ${me.name} verteilt ${sips(total)}` : `${me.name} verteilt ${sips(total)}`,
         text: dist.reason,
         sips: Object.fromEntries(entries),
         actorId: by,
@@ -290,10 +300,52 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
 // Tick: Timer auswerten, neue Missionen/Angebote verschicken
 // ---------------------------------------------------------------------------
 
+/** Regeln gelten zufällig so viele Minuten – nie zweimal hintereinander gleich lang. */
+export const RULE_MINUTES: [number, number] = [3, 10];
+/** So viele Timer laufen höchstens gleichzeitig. */
+export const MAX_TIMERS = 4;
+/** So lange bleibt ein abgelaufener Timer noch sichtbar („Zeit um!“). */
+export const TIMER_GRACE_MS = 8_000;
+
+function addCardTimer(s: GameState, ctx: EngineContext, card: ActiveCard, template: CardTemplate) {
+  // Nicht gestartete Timer der vorigen Karte verfallen
+  s.timers = (s.timers ?? []).filter((t) => t.endsAt !== null);
+  if (!template.timer) return;
+  let durationMs: number;
+  if (card.kind === 'rule') {
+    const last = s.timers.filter((t) => t.kind === 'rule').at(-1);
+    let minutes = randRange(ctx.rng, RULE_MINUTES);
+    if (last && last.durationMs === minutes * MINUTE) minutes = minutes === RULE_MINUTES[1] ? minutes - 1 : minutes + 1;
+    durationMs = minutes * MINUTE;
+    card.text = card.text.replace(/^Neue Regel:/, `Neue Regel für ${minutes} Minuten:`);
+  } else {
+    durationMs = (template.timer.seconds ?? 60) * 1000;
+  }
+  const timer: GameTimer = {
+    id: nextId(s, 't'),
+    cardId: card.id,
+    kind: card.kind === 'rule' ? 'rule' : 'task',
+    label: template.timer.label,
+    text: card.text,
+    durationMs,
+    // Regeln gelten sofort, Aufgaben-Timer startet man selbst
+    endsAt: card.kind === 'rule' ? ctx.now + durationMs : null,
+  };
+  s.timers.push(timer);
+  // Zu viele? Die ältesten fliegen raus.
+  while (s.timers.length > MAX_TIMERS) s.timers.shift();
+  card.timerId = timer.id;
+}
+
+export function timersDue(state: GameState, now: number): boolean {
+  return (state.timers ?? []).some((t) => t.endsAt !== null && t.endsAt + TIMER_GRACE_MS <= now);
+}
+
 export function tick(state: GameState, ctx: EngineContext): GameState {
   const { now } = ctx;
   const due =
-    state.missions.some((m) => m.status === 'active' && m.deadline <= now) ||
+    timersDue(state, now) ||
+    state.missions.some((m) => m.status === 'active' && m.deadline !== null && m.deadline <= now) ||
     (!offersPaused(state) && state.offers.some((o) => o.status === 'pending' && o.respondBy <= now)) ||
     (state.phase === 'playing' && miniTickDue(state, now)) ||
     (state.phase === 'playing' &&
@@ -303,8 +355,19 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
 
   const s = structuredClone(state);
 
+  if (timersDue(s, now)) {
+    for (const t of s.timers ?? []) {
+      if (t.endsAt === null || t.endsAt + TIMER_GRACE_MS > now) continue;
+      if (t.kind === 'rule') {
+        addFeed(s, ctx, '📜', `Regel vorbei: ${t.text.replace(/^Neue Regel[^:]*:\s*/, '')}`);
+        if (s.rule?.text === t.text) s.rule = null;
+      }
+    }
+    s.timers = (s.timers ?? []).filter((t) => t.endsAt === null || t.endsAt + TIMER_GRACE_MS > now);
+  }
+
   for (const mission of s.missions) {
-    if (mission.status !== 'active' || mission.deadline > now) continue;
+    if (mission.status !== 'active' || mission.deadline === null || mission.deadline > now) continue;
     mission.status = 'expired';
     mission.resolvedAt = now;
     const player = s.players.find((p) => p.id === mission.playerId);
@@ -444,13 +507,15 @@ export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
   const players = shuffle(ctx.rng, s.players);
   const n = template.sips ? randRange(ctx.rng, template.sips) : 0;
   const used = new Set<PlayerId>();
-  const text = template.text
-    .replace(/\{p([123])\}/g, (_, idx: string) => {
-      const p = players[Number(idx) - 1] ?? players[0];
-      used.add(p.id);
-      return p.name;
-    })
-    .replace(/\{n\}/g, String(n));
+  const fill = (raw: string, track: boolean) =>
+    raw
+      .replace(/\{p([123])\}/g, (_, idx: string) => {
+        const p = players[Number(idx) - 1] ?? players[0];
+        if (track) used.add(p.id);
+        return p.name;
+      })
+      .replace(/\{n\}/g, String(n));
+  const text = fill(template.text, true);
 
   const card: ActiveCard = {
     id: nextId(s, 'c'),
@@ -460,13 +525,16 @@ export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
     sips: n,
     playerIds: [...used],
   };
+  // Geheimer Teil nur für {p1} – die Namen darin tauchen öffentlich nicht auf
+  if (template.secret) card.secret = { playerId: players[0].id, text: fill(template.secret, false) };
   if (card.kind === 'vote') {
     card.votes = {};
     card.sips = n || 2;
   }
-  if (card.kind === 'rule') s.rule = { text, setAt: ctx.now };
+  addCardTimer(s, ctx, card, template);
+  if (card.kind === 'rule') s.rule = { text: card.text, setAt: ctx.now };
   if (template.distribute && card.playerIds[0]) {
-    addDistribution(s, ctx, card.playerIds[0], n, 'Karte');
+    addDistribution(s, ctx, card.playerIds[0], n, `„${card.text}“`, '🃏', 'Karte');
   }
 
   s.card = card;
@@ -553,7 +621,8 @@ export function issueMission(s: GameState, ctx: EngineContext): SecretMission | 
     reward: randRange(ctx.rng, template.reward),
     penalty: randRange(ctx.rng, template.penalty),
     issuedAt: ctx.now,
-    deadline: ctx.now + randRange(ctx.rng, template.minutes) * MINUTE,
+    // Kein Zeitlimit mehr: Wer es nicht schafft, gibt irgendwann selbst auf.
+    deadline: null,
     status: 'active',
   };
   s.missions.push(mission);
@@ -659,15 +728,23 @@ function declineOffer(s: GameState, offer: Offer, ctx: EngineContext, verb: stri
 
 const miniHelpers: MiniHelpers = {
   drink: (s, id, n) => drink(s, id, n),
-  give: (s, ctx, id, n, reason) => addDistribution(s, ctx, id, n, reason),
+  give: (s, ctx, id, n, reason) => addDistribution(s, ctx, id, n, reason, '🎲', 'Gewinn in der Mini-Runde!'),
   feed: (s, ctx, icon, text) => addFeed(s, ctx, icon, text),
   nextId: (s, prefix) => nextId(s, prefix),
   name: (s, id) => playerName(s, id),
 };
 
-function addDistribution(s: GameState, ctx: EngineContext, playerId: PlayerId, amount: number, reason: string) {
+function addDistribution(
+  s: GameState,
+  ctx: EngineContext,
+  playerId: PlayerId,
+  amount: number,
+  reason: string,
+  icon: string,
+  title: string,
+) {
   if (amount <= 0 || s.players.length < 2) return;
-  s.distributions.push({ id: nextId(s, 'd'), playerId, sips: amount, reason, createdAt: ctx.now });
+  s.distributions.push({ id: nextId(s, 'd'), playerId, sips: amount, reason, icon, title, createdAt: ctx.now });
 }
 
 function drink(s: GameState, id: PlayerId, amount: number) {

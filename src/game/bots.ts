@@ -17,7 +17,7 @@ const IMPOSTER_ANSWERS = [
 
 export interface BotMemory {
   /** wann und wie ein Bot seine geheime Mission erledigt */
-  missions: Record<string, { at: number; outcome: 'success' | 'fail' | 'expire' }>;
+  missions: Record<string, { at: number; outcome: 'success' | 'fail' }>;
   /** Reaktion auf ein Angebot (pro Runde, weil es weitergereicht wird) */
   offers: Record<string, { at: number; decision: 'accept' | 'decline' | 'ignore' | 'done' | 'chicken' }>;
   /** seit wann eine Karte / ein Mini-Ergebnis zu sehen ist (für den Autopiloten) */
@@ -53,14 +53,14 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
     return { type: 'distribute', distributionId: dist.id, allocation };
   }
 
-  // 2. Geheime Mission: irgendwann geschafft, erwischt oder verpennt
+  // 2. Geheime Mission: irgendwann geschafft oder aufgegeben (kein Zeitlimit)
   const mission = s.missions.find((m) => m.playerId === me && m.status === 'active');
   if (mission) {
     const plan = (mem.missions[mission.id] ??= {
-      at: mission.issuedAt + (mission.deadline - mission.issuedAt) * (0.15 + rng() * 0.7),
-      outcome: rng() < 0.55 ? 'success' : rng() < 0.55 ? 'fail' : 'expire',
+      at: mission.issuedAt + randInt(rng, 1, 8) * 60_000,
+      outcome: rng() < 0.6 ? 'success' : 'fail',
     });
-    if (plan.outcome !== 'expire' && now >= plan.at) {
+    if (now >= plan.at) {
       return { type: 'resolveMission', missionId: mission.id, success: plan.outcome === 'success' };
     }
   }

@@ -127,7 +127,7 @@ function Secrets({ s, now }: { s: GameState; now: number }) {
       <ul>
         {missions.map((mi) => (
           <li key={mi.id}>
-            🤫 <strong>{playerName(s, mi.playerId)}</strong>: „{mi.text}“ – noch {formatRemaining(mi.deadline - now)}, +{mi.reward} / −{mi.penalty}
+            🤫 <strong>{playerName(s, mi.playerId)}</strong>: „{mi.text}“ – seit {formatRemaining(now - mi.issuedAt)}, +{mi.reward} / −{mi.penalty}
           </li>
         ))}
         {offers.map((o) => (

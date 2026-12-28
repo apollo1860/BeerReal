@@ -1,15 +1,41 @@
 import { CARD_KIND_LABELS } from '../game/content/cards';
 import { playerName, sips } from '../game/engine';
-import type { ActiveCard, ClientAction, PlayerView } from '../game/types';
+import type { ActiveCard, ClientAction, GameTimer, PlayerView } from '../game/types';
 import { Shutter } from './Brand';
+import { CardTimer } from './Timers';
+import { useState } from 'react';
+
+/** Geheimer Kartenteil: nur die betroffene Person kann ihn lesen (gedrückt halten). */
+function CardSecret({ view, secret }: { view: PlayerView; secret: NonNullable<ActiveCard['secret']> }) {
+  const [shown, setShown] = useState(false);
+  if (secret.playerId !== view.me) {
+    return <div className="card-secret other">🤫 Nur {playerName(view, secret.playerId)} sieht auf dem Handy, um wen es geht.</div>;
+  }
+  return (
+    <div
+      className={`card-secret mine ${shown ? 'revealed' : ''}`}
+      onPointerDown={() => setShown(true)}
+      onPointerUp={() => setShown(false)}
+      onPointerLeave={() => setShown(false)}
+      onPointerCancel={() => setShown(false)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {shown ? <strong>{secret.text}</strong> : <span>🤫 Nur für dich – gedrückt halten zum Lesen</span>}
+    </div>
+  );
+}
 
 interface Props {
   view: PlayerView;
   card: ActiveCard;
   send: (action: ClientAction) => void;
+  now: number;
+  /** Timer dieser Karte, solange er nicht herausgezogen wurde */
+  timer: GameTimer | null;
+  onDockTimer: () => void;
 }
 
-export function CardView({ view, card, send }: Props) {
+export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
   const label = CARD_KIND_LABELS[card.kind];
   const isVote = card.kind === 'vote';
   const votes = card.votes ?? {};
@@ -23,6 +49,8 @@ export function CardView({ view, card, send }: Props) {
           {label.icon} {label.title} <span className="muted">#{view.cardsPlayed}</span>
         </div>
         <p className="card-text">{card.text}</p>
+        {card.secret && <CardSecret view={view} secret={card.secret} />}
+        {timer && <CardTimer timer={timer} now={now} send={send} onDock={onDockTimer} />}
 
       {isVote && !card.result && (
         <>

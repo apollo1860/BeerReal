@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BOT_NAMES } from '../game/bots';
 import { backend } from '../hooks/useGame';
 import { Logo } from './Brand';
 
@@ -6,13 +7,24 @@ interface Props {
   busy: boolean;
   onCreate: (name: string) => void;
   onJoin: (code: string, name: string) => void;
-  onTest: (name: string, bots: number) => void;
+  onTest: (name: string, botNames: string[]) => void;
 }
 
 const NAME_KEY = 'beerreal:name';
+const BOT_NAMES_KEY = 'beerreal:bot-names';
+
+function loadBotNames(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BOT_NAMES_KEY) ?? '[]') as string[];
+    return BOT_NAMES.map((d, i) => saved[i] || d);
+  } catch {
+    return [...BOT_NAMES];
+  }
+}
 
 export function Home({ busy, onCreate, onJoin, onTest }: Props) {
   const [bots, setBots] = useState(3);
+  const [botNames, setBotNames] = useState(loadBotNames);
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [code, setCode] = useState(() => new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '');
 
@@ -82,12 +94,25 @@ export function Home({ busy, onCreate, onJoin, onTest }: Props) {
             </button>
           ))}
         </div>
+        <div className="bot-names">
+          {botNames.slice(0, bots).map((n, i) => (
+            <input
+              key={i}
+              value={n}
+              maxLength={20}
+              aria-label={`Name von Bot ${i + 1}`}
+              placeholder={BOT_NAMES[i]}
+              onChange={(e) => setBotNames((all) => all.map((x, j) => (j === i ? e.target.value : x)))}
+            />
+          ))}
+        </div>
         <button
           className="btn"
           disabled={busy || !name.trim()}
           onClick={() => {
             remember();
-            onTest(name, bots);
+            localStorage.setItem(BOT_NAMES_KEY, JSON.stringify(botNames));
+            onTest(name, botNames.slice(0, bots).map((n, i) => n.trim() || BOT_NAMES[i]));
           }}
         >
           Testspiel starten

@@ -89,7 +89,7 @@ export function useGame() {
     clearError: () => setError(null),
     createRoom: (name: string) => run(() => backend.createRoom(name)),
     joinRoom: (code: string, name: string) => run(() => backend.joinRoom(code, name)),
-    startTest: (name: string, bots: number) => run(async () => createTestRoom(name, bots)),
+    startTest: (name: string, botNames: string[]) => run(async () => createTestRoom(name, botNames)),
     send,
     leave,
   };

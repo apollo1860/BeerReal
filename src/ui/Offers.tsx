@@ -12,6 +12,7 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
   if (offer.status === 'pending') {
     return (
       <section className="panel offer mine">
+        <div className="kind-badge offer-badge">📣 Öffentlich · alle sehen das</div>
         <Notification
           title={offer.round > 1 ? `📈 Erhöhtes Angebot für dich (Runde ${offer.round})` : '📣 Neues Angebot für dich'}
           right={<Timer offer={offer} now={now} paused={paused} full />}
@@ -32,6 +33,7 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
 
   return (
     <section className="panel offer mine">
+      <div className="kind-badge offer-badge">📣 Öffentlich · alle sehen das</div>
       <div className="offer-head">
         <span>🤝 Angenommen – jetzt durchziehen!</span>
       </div>
@@ -54,7 +56,7 @@ export function OpenOffers({ view, now, paused }: { view: PlayerView; now: numbe
   const open = view.offers.filter((o) => o.playerId !== view.me && (o.status === 'pending' || o.status === 'accepted'));
   if (open.length === 0) return null;
   return (
-    <section className="panel">
+    <section className="panel offers-open">
       <h3>📣 Offene Angebote</h3>
       <ul className="offer-list">
         {open.map((o) => (

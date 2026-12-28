@@ -206,7 +206,8 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
 export function miniMove(s: GameState, ctx: EngineContext, h: MiniHelpers, by: PlayerId, move: MiniMove) {
   const mini = s.mini;
   if (!mini) throw new GameError('Gerade läuft keine Mini-Runde.');
-  if (mini.result) throw new GameError('Die Mini-Runde ist schon vorbei.');
+  // Veraltete Klicks (z. B. doppelt getippt) nach dem Ende einfach ignorieren
+  if (mini.result) return;
   const isHost = s.hostId === by;
   const requireHost = () => {
     if (!isHost) throw new GameError('Das darf nur der Host.');

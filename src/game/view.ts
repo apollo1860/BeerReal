@@ -12,6 +12,8 @@ import type { GameState, MiniGame, PlayerId, PlayerView, SecretMission } from '.
 export interface PrivateView {
   missions: SecretMission[];
   vote: { cardId: string; targetId: PlayerId } | null;
+  /** geheimer Kartenteil, nur für den/die Betroffene */
+  cardSecret?: { cardId: string; text: string } | null;
   /** wird über die öffentliche Mini-Runde gelegt (Felder mit Objekten werden zusammengeführt) */
   mini?: (Partial<MiniGame> & { id: string }) | null;
 }
@@ -80,10 +82,11 @@ export function privateMini(m: MiniGame | null | undefined, me: PlayerId, hostId
 
 export function publicView(state: GameState): GameState {
   const card = state.card;
-  const maskedCard =
+  let maskedCard =
     card && card.kind === 'vote' && !card.result
       ? { ...card, votes: Object.fromEntries(Object.keys(card.votes ?? {}).map((voter) => [voter, ''])) }
       : card;
+  if (maskedCard?.secret) maskedCard = { ...maskedCard, secret: { playerId: maskedCard.secret.playerId, text: '' } };
   return {
     ...state,
     card: maskedCard,
@@ -100,6 +103,7 @@ export function privateView(state: GameState, me: PlayerId): PrivateView {
   return {
     missions: state.missions.filter((m) => m.playerId === me && m.status === 'active'),
     vote: card && target ? { cardId: card.id, targetId: target } : null,
+    cardSecret: card?.secret && card.secret.playerId === me ? { cardId: card.id, text: card.secret.text } : null,
     mini: privateMini(state.mini, me, state.hostId),
   };
 }
@@ -121,6 +125,9 @@ export function mergeView(pub: GameState, priv: PrivateView | null, me: PlayerId
   let card = pub.card;
   if (card && priv?.vote && priv.vote.cardId === card.id && !card.result) {
     card = { ...card, votes: { ...card.votes, [me]: priv.vote.targetId } };
+  }
+  if (card?.secret && priv?.cardSecret && priv.cardSecret.cardId === card.id) {
+    card = { ...card, secret: { playerId: card.secret.playerId, text: priv.cardSecret.text } };
   }
   return {
     ...pub,

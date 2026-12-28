@@ -55,14 +55,14 @@ export function Announcements({ view, autoCloseMs }: { view: PlayerView; autoClo
 
   return (
     <div className="sheet-backdrop announce-backdrop" onClick={() => markSeen(current.id)}>
-      <section className="announce" onClick={(e) => e.stopPropagation()}>
+      <section className={`announce ${entries.length > 0 ? 'with-sips' : ''}`} key={current.id} onClick={(e) => e.stopPropagation()}>
         <div className="announce-icon">{current.icon}</div>
         <h2>{current.title}</h2>
         {current.text && <p className="announce-text">{current.text}</p>}
         {entries.length > 0 && (
           <ul className="announce-sips">
             {entries.map(([id, n]) => (
-              <li key={id} className={id === view.me ? 'me' : ''}>
+              <li key={id} className={id === view.me ? 'me' : ''} style={{ animationDelay: `${0.25 + entries.findIndex(([x]) => x === id) * 0.12}s` }}>
                 <span>{id === view.me ? 'Du' : playerName(view, id)}</span>
                 <strong>{sips(n)}</strong>
               </li>
