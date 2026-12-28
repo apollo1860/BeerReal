@@ -1,5 +1,5 @@
 import { CARD_KIND_WEIGHTS, CARD_TEMPLATES } from './content/cards';
-import { MISSION_TEMPLATES } from './content/missions';
+import { MISSION_TEMPLATES, missionGroup } from './content/missions';
 import { OFFER_TEMPLATES } from './content/offers';
 import {
   ALL_MINI_KINDS,
@@ -496,14 +496,27 @@ function leastServed(candidates: Player[], count: (p: Player) => number): Player
   return candidates.filter((p) => count(p) === min);
 }
 
-/** Missionen, die in diesem Spiel noch nie vorkamen (jede gibt es nur einmal pro Spiel). */
+/** Wahrscheinlichkeit, dass bei Missionen mit beiden Varianten die ohne Zielperson kommt. */
+export const NO_TARGET_CHANCE = 0.65;
+
+const TEMPLATE_BY_ID = new Map(MISSION_TEMPLATES.map((t) => [t.id, t]));
+
+/**
+ * Missionen, deren Gruppe in diesem Spiel noch nie vorkam: Jede Mission gibt es
+ * nur einmal pro Spiel, und von Varianten (mit/ohne Zielperson, Künstler …) nur eine.
+ */
 function unusedMissions(s: GameState) {
-  const used = new Set(s.missions.map((m) => m.templateId));
-  return MISSION_TEMPLATES.filter((t) => (s.settings.spicy || !t.spicy) && !used.has(t.id));
+  const used = new Set(
+    s.missions.map((m) => {
+      const t = TEMPLATE_BY_ID.get(m.templateId);
+      return t ? missionGroup(t) : m.templateId;
+    }),
+  );
+  return MISSION_TEMPLATES.filter((t) => (s.settings.spicy || !t.spicy) && !used.has(missionGroup(t)));
 }
 
 export function missionsLeft(s: GameState): number {
-  return unusedMissions(s).length;
+  return new Set(unusedMissions(s).map(missionGroup)).size;
 }
 
 export function issueMission(s: GameState, ctx: EngineContext): SecretMission | null {
@@ -514,7 +527,13 @@ export function issueMission(s: GameState, ctx: EngineContext): SecretMission | 
   if (candidates.length === 0 || s.players.length < 2 || fresh.length === 0) return null;
 
   const player = pick(ctx.rng, leastServed(candidates, (p) => s.missions.filter((m) => m.playerId === p.id).length));
-  const template = pick(ctx.rng, fresh);
+  // Erst die Mission (Gruppe) wählen, dann die Variante: ohne Zielperson zu 65 %.
+  const group = pick(ctx.rng, [...new Set(fresh.map(missionGroup))]);
+  const variants = fresh.filter((t) => missionGroup(t) === group);
+  const targeted = variants.filter((t) => t.text.includes('{t}'));
+  const open = variants.filter((t) => !t.text.includes('{t}'));
+  const pool = targeted.length > 0 && open.length > 0 ? (ctx.rng() < NO_TARGET_CHANCE ? open : targeted) : variants;
+  const template = pick(ctx.rng, pool);
 
   const targetIds: PlayerId[] = [];
   let text = template.text;

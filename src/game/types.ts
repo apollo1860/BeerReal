@@ -74,6 +74,8 @@ export interface MissionTemplate {
   /** Wie man beweist, dass man es geschafft hat */
   proof?: string;
   spicy?: boolean;
+  /** Varianten derselben Mission teilen sich eine Gruppe – pro Spiel kommt nur eine davon. */
+  group?: string;
 }
 
 export type MissionStatus = 'active' | 'success' | 'failed' | 'expired' | 'cancelled';

@@ -10,6 +10,7 @@ Trinkspiel für **mindestens 2 Spieler**, jede*r mit dem eigenen Handy im selben
   - Danach wird die Mission für alle aufgedeckt.
   - Niemand hat jemals zwei geheime Missionen gleichzeitig. Manchmal (ca. jedes dritte Mal) bekommen aber zwei Leute zur selben Zeit je eine andere.
   - Jede Mission kommt nur einmal pro Spiel. Sind alle gespielt, kommen keine neuen mehr.
+  - Viele Missionen gibt es in zwei Varianten: mit Zielperson („… von Kim …“) und ohne („… von jemandem …“). Pro Spiel kommt nur eine davon, zu 65 % die ohne Zielperson. Ebenso kommt aus Gruppen wie „Spiel ein Lied von …“ (Sabrina Carpenter, Taylor Swift, Mickie Krause, AC/DC, 187 Strassenbande) nur eine Mission pro Spiel.
   - Häufigkeit: chillig alle 3–6 Min., normal alle 2–4 Min., chaos alle 1–2 Min. Die erste kommt nach etwa einer Minute.
 - **Offene Angebote** 📣: Öffentliche Deals, z. B. „Für 1 Schluck verteilen: Schick ein Foto an eine Person, die die Gruppe bestimmt.“
   - Annehmen → durchziehen → verteilen (Kneifen = Belohnung selbst trinken).

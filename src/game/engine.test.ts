@@ -255,7 +255,7 @@ describe('Offene Angebote', () => {
 
 describe('Geheime Missionen: Häufigkeit und keine Wiederholung', () => {
   it('jede Mission kommt nur einmal pro Spiel – danach ist Schluss', async () => {
-    const { MISSION_TEMPLATES } = await import('./content/missions');
+    const { MISSION_TEMPLATES, missionGroup, missionGroupCount } = await import('./content/missions');
     const { missionsLeft } = await import('./engine');
     const g = setup(4);
     g.act({ type: 'start', by: 'p1' });
@@ -270,9 +270,11 @@ describe('Geheime Missionen: Häufigkeit und keine Wiederholung', () => {
         g.act({ type: 'distribute', by: d.playerId, distributionId: d.id, allocation: { [other]: d.sips } });
       }
     }
-    const ids = g.state.missions.map((m) => m.templateId);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(MISSION_TEMPLATES.length);
+    const groups = g.state.missions.map((m) => missionGroup(MISSION_TEMPLATES.find((t) => t.id === m.templateId)!));
+    expect(new Set(groups).size).toBe(groups.length);
+    expect(groups.length).toBe(missionGroupCount(g.state.settings.spicy));
+    // nur eine Musik-Mission pro Spiel
+    expect(g.state.missions.filter((m) => m.templateId.startsWith('music-'))).toHaveLength(1);
     expect(missionsLeft(g.state)).toBe(0);
     expect(g.state.nextMissionAt).toBeNull();
     expect(() => g.act({ type: 'debugSpawn', by: 'p1', what: 'mission' })).toThrow('schon gespielt');
@@ -296,5 +298,30 @@ describe('Geheime Missionen: Häufigkeit und keine Wiederholung', () => {
     }
     expect(doubles).toBeGreaterThan(5);
     expect(doubles).toBeLessThan(30);
+  });
+});
+
+describe('Missionen mit und ohne Zielperson', () => {
+  it('ohne Zielperson kommt zu ca. 65 %, mit Zielperson zu ca. 35 %', async () => {
+    const { MISSION_TEMPLATES, missionGroup } = await import('./content/missions');
+    let open = 0;
+    let targeted = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const g = setup(3, seed);
+      g.act({ type: 'start', by: 'p1' });
+      const s = structuredClone(g.state);
+      const m = issueMission(s, g.ctx())!;
+      const t = MISSION_TEMPLATES.find((x) => x.id === m.templateId)!;
+      const variants = MISSION_TEMPLATES.filter((x) => missionGroup(x) === missionGroup(t));
+      if (!variants.some((x) => x.text.includes('{t}')) || variants.every((x) => x.text.includes('{t}'))) continue;
+      if (m.targetIds.length > 0) {
+        targeted++;
+        expect(m.text).not.toContain('{t}');
+      } else open++;
+    }
+    const share = open / (open + targeted);
+    expect(open + targeted).toBeGreaterThan(100);
+    expect(share).toBeGreaterThan(0.55);
+    expect(share).toBeLessThan(0.75);
   });
 });

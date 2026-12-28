@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { raceWinner } from '../game/bots';
-import { MISSION_TEMPLATES } from '../game/content/missions';
+import { missionGroupCount } from '../game/content/missions';
 import { missionsLeft, playerName, sips } from '../game/engine';
 import { MINI_GAMES } from '../game/minigames';
 import type { GameState, PlayerView } from '../game/types';
@@ -156,7 +156,7 @@ function Secrets({ s, now }: { s: GameState; now: number }) {
         {m && !m.result && m.kind === 'horses' && <li>🏇 Gewinnt: {raceWinner(s)}</li>}
         <li className="muted">
           Nächste Mission {s.nextMissionAt ? `in ${formatRemaining(s.nextMissionAt - now)}` : '–'} ({missionsLeft(s)} von{' '}
-          {s.settings.spicy ? MISSION_TEMPLATES.length : MISSION_TEMPLATES.filter((t) => !t.spicy).length} noch übrig) · nächstes Angebot{' '}
+          {missionGroupCount(s.settings.spicy)} noch übrig) · nächstes Angebot{' '}
           {s.nextOfferAt ? `in ${formatRemaining(s.nextOfferAt - now)}` : '–'}
           {paused ? ' (pausiert)' : ''} · Mini-Runde nach Karte {s.nextMiniAt ?? '–'} (jetzt {s.cardsPlayed})
         </li>

@@ -7,6 +7,19 @@ const m = (text: string, extra: Omit<MissionTemplate, 'id' | 'text'>): MissionTe
   ...extra,
 });
 
+type Extra = Omit<MissionTemplate, 'id' | 'text' | 'group'>;
+const EASY = { minutes: [3, 6], reward: [2, 3], penalty: [2, 2] } satisfies Omit<Extra, 'proof'>;
+const MEDIUM = { minutes: [5, 8], reward: [3, 4], penalty: [2, 3] } satisfies Omit<Extra, 'proof'>;
+const HARD = { minutes: [6, 10], reward: [4, 6], penalty: [3, 4] } satisfies Omit<Extra, 'proof'>;
+
+/** Eine Mission in zwei Varianten: mit Zielperson {t} und ohne. Pro Spiel kommt nur eine davon. */
+const both = (group: string, withTarget: string, withoutTarget: string, extra: Extra): MissionTemplate[] => [
+  { id: `${group}-t`, group, text: withTarget, ...extra },
+  { id: `${group}-o`, group, text: withoutTarget, ...extra },
+];
+const solo = (group: string, text: string, extra: Extra): MissionTemplate[] => [{ id: group, group, text, ...extra }];
+
+
 /**
  * Geheime Missionen. Nur der/die Empfänger/in sieht sie. Wer erwischt wird
  * oder die Zeit verstreichen lässt, kassiert die Strafschlücke.
@@ -38,4 +51,55 @@ export const MISSION_TEMPLATES: MissionTemplate[] = [
   m('Mach heimlich ein Foto von {t}s Kinn und eins von {t}s Ellbogen.', { minutes: [4, 8], reward: [3, 5], penalty: [2, 3], proof: 'Fotos zeigen' }),
   m('Schaffe es, dass {t} deinen Namen zweimal sagt.', { minutes: [3, 7], reward: [2, 4], penalty: [2, 3] }),
   m('Flirte unauffällig mit {t}, bis {t} rot wird oder lacht.', { minutes: [4, 8], reward: [3, 5], penalty: [2, 3], spicy: true }),
+  ...NEW_MISSIONS(),
 ];
+
+/** Gruppe einer Mission (ohne eigene Gruppe ist jede Mission ihre eigene). */
+export const missionGroup = (t: MissionTemplate) => t.group ?? t.id;
+
+/** Wie viele verschiedene Missionen (Gruppen) es gibt. */
+export function missionGroupCount(spicy: boolean): number {
+  return new Set(MISSION_TEMPLATES.filter((t) => spicy || !t.spicy).map(missionGroup)).size;
+}
+function NEW_MISSIONS(): MissionTemplate[] {
+  return [
+    // 🟢 leicht
+    ...both('shoes', 'Mach heimlich ein Foto von {t}s Schuhen oder Socken.', 'Mach heimlich ein Foto von den Schuhen oder Socken von jemandem aus der Runde.', { ...EASY, proof: 'Foto zeigen' }),
+    ...both('drinking-photo', 'Mach heimlich ein Foto, auf dem {t} gerade trinkt.', 'Mach heimlich ein Foto von jemandem, der gerade trinkt.', { ...EASY, proof: 'Foto zeigen' }),
+    ...both('talking-video', 'Filme {t} heimlich 5 Sekunden lang beim Reden.', 'Filme heimlich jemanden 5 Sekunden lang beim Reden.', { ...EASY, proof: 'Video zeigen' }),
+    ...both('their-gallery', 'Bring {t} dazu, mit dem eigenen Handy ein Foto von dir zu machen.', 'Bring jemanden dazu, mit dem eigenen Handy ein Foto von dir zu machen.', { ...EASY, proof: 'Foto in der Galerie der Person' }),
+    ...both('borrow', 'Bring {t} dazu, dir etwas zu leihen (Feuerzeug, Kaugummi, Ladekabel …).', 'Bring jemanden dazu, dir etwas zu leihen (Feuerzeug, Kaugummi, Ladekabel …).', { ...EASY, proof: 'Gegenstand zeigen' }),
+    ...both('sit-next', 'Setz dich unauffällig neben {t}, ohne dass es nach Absicht aussieht.', 'Wechsle unauffällig den Platz, sodass du neben jemand anderem sitzt – ohne dass es nach Absicht aussieht.', { ...EASY }),
+    ...both('bless-you', 'Bring {t} dazu, „Gesundheit“ zu sagen.', 'Bring jemanden dazu, „Gesundheit“ zu sagen.', { ...EASY, proof: 'Sprachmemo' }),
+    ...both('tissue', 'Bring {t} dazu, dir ein Taschentuch, eine Serviette oder ein Stück Küchenrolle zu geben.', 'Bring jemanden dazu, dir ein Taschentuch, eine Serviette oder ein Stück Küchenrolle zu geben.', { ...EASY, proof: 'Taschentuch zeigen' }),
+    ...both('beerreal-screen', 'Mach unbemerkt ein Foto von {t}s Handy, während darauf gerade BeerReal läuft.', 'Mach unbemerkt ein Foto vom Handy von jemand anderem, während darauf gerade BeerReal läuft.', { ...EASY, proof: 'Foto zeigen' }),
+
+    // 🟡 mittel
+    ...['Sabrina Carpenter', 'Taylor Swift', 'Mickie Krause', 'AC/DC', '187 Strassenbande'].flatMap((artist, n) =>
+      solo(`music-${n + 1}`, `Spiel ein Lied von ${artist} laut ab, sodass es alle mitkriegen. Das Lied muss komplett durchlaufen.`, {
+        minutes: [6, 9], reward: [3, 5], penalty: [2, 3], proof: 'Verlauf in der Musik-App',
+      }).map((t) => ({ ...t, group: 'music' })),
+    ),
+    ...both('hide-drink', 'Versteck das Getränk von {t}, bis {t} fragt, wo es ist – oder auf Nachfrage sagt, dass er/sie es sucht.', 'Versteck das Getränk von jemandem, bis die Person fragt, wo es ist – oder auf Nachfrage sagt, dass sie es sucht.', { ...MEDIUM, minutes: [4, 8], reward: [3, 5], proof: 'Versteck zeigen' }),
+    ...both('suggest-song', 'Bring {t} dazu, ein Lied vorzuschlagen – und spiel es dann ab.', 'Bring jemanden dazu, ein Lied vorzuschlagen – und spiel es dann ab.', { ...MEDIUM, proof: 'Verlauf in der Musik-App' }),
+    ...solo('prost-all', 'Bring die ganze Runde dazu, gleichzeitig „Prost“ zu rufen – ohne dass jemand merkt, dass du es drauf anlegst.', { ...MEDIUM, proof: 'Video zeigen' }),
+    ...solo('fake-story', 'Überleg dir eine erfundene Geschichte über dich, schreib sie kurz auf und bring die Runde dazu, sie zu glauben.', { ...MEDIUM, minutes: [5, 9], proof: 'Notiz zeigen' }),
+    ...solo('back-note', 'Kleb jemandem unbemerkt einen Zettel oder Sticker auf den Rücken.', { ...MEDIUM, proof: 'Foto zeigen' }),
+    ...both('rock-paper', 'Bring {t} dazu, mit dir Schere, Stein, Papier zu spielen.', 'Bring jemanden dazu, mit dir Schere, Stein, Papier zu spielen.', { ...MEDIUM, proof: 'Video zeigen' }),
+    ...both('liked-reels', 'Zeig {t} deine letzten 3 gelikten Insta-Reels, TikToks oder YouTube Shorts.', 'Zeig jemandem deine letzten 3 gelikten Insta-Reels, TikToks oder YouTube Shorts.', { ...MEDIUM, proof: 'Die Person bestätigt es' }),
+    ...both('bet', 'Bring {t} dazu, eine Wette mit dir abzuschließen.', 'Bring jemanden dazu, eine Wette mit dir abzuschließen.', { ...MEDIUM, proof: 'Sprachmemo' }),
+
+    // 🔴 schwer
+    ...['„Atemlos durch die Nacht“', '„Layla“', '„Joana“', '„Wonderwall“', '„Ein Stern (der deinen Namen trägt)“'].flatMap((song, n) =>
+      both(`sing-${n + 1}`, `Bring {t} dazu, eine Zeile aus ${song} mitzusingen.`, `Bring jemanden dazu, eine Zeile aus ${song} mitzusingen.`, { ...HARD, proof: 'Sprachmemo' }).map(
+        (t) => ({ ...t, group: 'sing-along' }),
+      ),
+    ),
+    ...both('swap-clothes', 'Bring {t} dazu, ein Kleidungsstück mit dir zu tauschen (Jacke, Mütze, Cap …).', 'Bring jemanden dazu, ein Kleidungsstück mit dir zu tauschen (Jacke, Mütze, Cap …).', { ...HARD, proof: 'Foto zeigen' }),
+    ...both('push-up', 'Bring {t} dazu, einen Liegestütz zu machen.', 'Bring jemanden dazu, einen Liegestütz zu machen.', { ...HARD, proof: 'Video zeigen' }),
+    ...both('promise', 'Bring {t} dazu, dir per Nachricht etwas zu versprechen.', 'Bring jemanden dazu, dir per Nachricht etwas zu versprechen.', { ...HARD, proof: 'Chat zeigen' }),
+    ...both('water', 'Bring {t} dazu, freiwillig ein Glas Wasser zu trinken.', 'Bring jemanden dazu, freiwillig ein Glas Wasser zu trinken.', { ...HARD, proof: 'Foto zeigen' }),
+    ...solo('silence', 'Schaff es, dass die ganze Runde 10 Sekunden lang still ist.', { ...HARD, proof: 'Video zeigen' }),
+    ...both('handshake', 'Erfinde mit {t} einen eigenen Handschlag und macht ihn zweimal.', 'Erfinde mit jemandem einen eigenen Handschlag und macht ihn zweimal.', { ...HARD, proof: 'Video zeigen' }),
+  ];
+}
