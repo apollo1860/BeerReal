@@ -322,3 +322,33 @@ describe('Spieler verlässt eine Mini-Runde', () => {
     expect((g.state.mini as AbcMini).loserId).not.toBe(leaver);
   });
 });
+
+describe('Angebote während Mini-Runden', () => {
+  it('pausieren: keine Frist läuft ab, keine neuen Angebote – danach geht die Restzeit weiter', async () => {
+    const { issueOffer, OFFER_RESPONSE_MS } = await import('./engine');
+    const g = setup(3);
+    // Angebot von Hand erzeugen, 30 Sekunden vor der Mini-Runde
+    const s = structuredClone(g.state);
+    expect(issueOffer(s, { now: 1_000_000, rng: seededRng(1) })).not.toBeNull();
+    Object.assign(g.state, s);
+    g.advance(30_000);
+    const left = g.state.offers[0].respondBy - 1_030_000;
+    expect(left).toBe(OFFER_RESPONSE_MS - 30_000);
+
+    const m = g.start('abc');
+    expect(g.state.offersPausedAt).not.toBeNull();
+    const nextOfferAt = g.state.nextOfferAt!;
+    g.advance(10 * 60_000); // 10 Minuten Mini-Runde (Wecker klingelt längst)
+    expect(g.state.offers[0].status).toBe('pending');
+    expect(g.state.offers.length).toBe(1);
+
+    g.act({ type: 'finishMini', by: 'p2', miniId: m.id });
+    expect(g.state.offersPausedAt).toBeNull();
+    const now = 1_030_000 + 10 * 60_000;
+    expect(g.state.offers[0].respondBy - now).toBe(left);
+    expect(g.state.nextOfferAt).toBe(nextOfferAt + 10 * 60_000);
+
+    g.advance(left + 1000);
+    expect(g.state.offers[0].round).toBe(2); // jetzt läuft die Zeit wieder
+  });
+});

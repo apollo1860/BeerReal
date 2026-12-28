@@ -72,6 +72,7 @@ export function createGame(code: string, host: { id: PlayerId; name: string }, n
     mini: null,
     nextMiniAt: null,
     miniRecent: [],
+    offersPausedAt: null,
     rule: null,
     missions: [],
     offers: [],
@@ -154,6 +155,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       if (!s.mini || s.mini.id !== action.miniId) return state;
       if (!s.mini.result) throw new GameError('Die Mini-Runde läuft noch.');
       s.mini = null;
+      resumeOffers(s, ctx);
       drawCard(s, ctx);
       return s;
 
@@ -288,11 +290,11 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
   const { now } = ctx;
   const due =
     state.missions.some((m) => m.status === 'active' && m.deadline <= now) ||
-    state.offers.some((o) => o.status === 'pending' && o.respondBy <= now) ||
+    (!offersPaused(state) && state.offers.some((o) => o.status === 'pending' && o.respondBy <= now)) ||
     (state.phase === 'playing' && miniTickDue(state, now)) ||
     (state.phase === 'playing' &&
       ((state.settings.missionsEnabled && state.nextMissionAt !== null && state.nextMissionAt <= now) ||
-        (state.settings.offersEnabled && state.nextOfferAt !== null && state.nextOfferAt <= now)));
+        (!offersPaused(state) && state.settings.offersEnabled && state.nextOfferAt !== null && state.nextOfferAt <= now)));
   if (!due) return state;
 
   const s = structuredClone(state);
@@ -313,8 +315,10 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
     });
   }
 
-  for (const offer of s.offers) {
-    if (offer.status === 'pending' && offer.respondBy <= now) declineOffer(s, offer, ctx, 'hat zu lange gezögert');
+  if (!offersPaused(s)) {
+    for (const offer of s.offers) {
+      if (offer.status === 'pending' && offer.respondBy <= now) declineOffer(s, offer, ctx, 'hat zu lange gezögert');
+    }
   }
 
   if (s.phase === 'playing') miniTick(s, ctx, miniHelpers);
@@ -325,7 +329,7 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
       const issued = issueMission(s, ctx);
       s.nextMissionAt = now + (issued ? randMinutes(ctx, intervals.missions) : RETRY_MS);
     }
-    if (s.settings.offersEnabled && s.nextOfferAt !== null && s.nextOfferAt <= now) {
+    if (!offersPaused(s) && s.settings.offersEnabled && s.nextOfferAt !== null && s.nextOfferAt <= now) {
       const issued = issueOffer(s, ctx);
       s.nextOfferAt = now + (issued ? randMinutes(ctx, intervals.offers) : RETRY_MS);
     }
@@ -526,6 +530,24 @@ export function issueMission(s: GameState, ctx: EngineContext): SecretMission | 
 // ---------------------------------------------------------------------------
 // Offene Angebote
 // ---------------------------------------------------------------------------
+
+export function offersPaused(s: GameState): boolean {
+  return s.offersPausedAt !== null && s.offersPausedAt !== undefined;
+}
+
+/** Nach der Mini-Runde: Fristen um die Pause verschieben, damit niemand Zeit verliert. */
+function resumeOffers(s: GameState, ctx: EngineContext) {
+  if (!offersPaused(s)) return;
+  const pausedAt = s.offersPausedAt!;
+  const shift = Math.max(0, ctx.now - pausedAt);
+  for (const offer of s.offers) {
+    if (offer.status !== 'pending') continue;
+    // Während der Pause weitergereicht: volle Bedenkzeit ab jetzt
+    offer.respondBy = offer.issuedAt >= pausedAt ? ctx.now + OFFER_RESPONSE_MS : offer.respondBy + shift;
+  }
+  if (s.nextOfferAt !== null) s.nextOfferAt += shift;
+  s.offersPausedAt = null;
+}
 
 function hasOpenOffer(s: GameState, id: PlayerId): boolean {
   return s.offers.some((o) => o.playerId === id && (o.status === 'pending' || o.status === 'accepted'));

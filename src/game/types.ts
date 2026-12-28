@@ -308,6 +308,8 @@ export interface GameState {
   nextMiniAt: number | null;
   /** zuletzt gespielte Mini-Runden und Inhalte (gegen Wiederholungen) */
   miniRecent: string[];
+  /** Seit wann Angebote wegen einer Mini-Runde pausiert sind (null = laufen) */
+  offersPausedAt: number | null;
   rule: { text: string; setAt: number } | null;
   missions: SecretMission[];
   offers: Offer[];

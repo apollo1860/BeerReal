@@ -3,13 +3,18 @@ import type { ClientAction, Offer, PlayerView } from '../game/types';
 import { Notification } from './Brand';
 import { Countdown } from './Countdown';
 
-export function MyOffer({ offer, now, send }: { offer: Offer; now: number; send: (action: ClientAction) => void }) {
+function Timer({ offer, now, paused, full }: { offer: Offer; now: number; paused: boolean; full?: boolean }) {
+  if (paused) return <span className="countdown">⏸ pausiert</span>;
+  return <Countdown until={offer.respondBy} now={now} total={full ? offer.respondBy - offer.issuedAt : undefined} />;
+}
+
+export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: number; paused: boolean; send: (action: ClientAction) => void }) {
   if (offer.status === 'pending') {
     return (
       <section className="panel offer mine">
         <Notification
           title={offer.round > 1 ? `📈 Erhöhtes Angebot für dich (Runde ${offer.round})` : '📣 Neues Angebot für dich'}
-          right={<Countdown until={offer.respondBy} now={now} total={offer.respondBy - offer.issuedAt} />}
+          right={<Timer offer={offer} now={now} paused={paused} full />}
         />
         <p className="offer-text">{offer.text}</p>
         <p className="reward">Belohnung: {sips(offer.reward)} verteilen</p>
@@ -45,7 +50,7 @@ export function MyOffer({ offer, now, send }: { offer: Offer; now: number; send:
 }
 
 /** Angebote der anderen – die sind öffentlich. */
-export function OpenOffers({ view, now }: { view: PlayerView; now: number }) {
+export function OpenOffers({ view, now, paused }: { view: PlayerView; now: number; paused: boolean }) {
   const open = view.offers.filter((o) => o.playerId !== view.me && (o.status === 'pending' || o.status === 'accepted'));
   if (open.length === 0) return null;
   return (
@@ -60,7 +65,7 @@ export function OpenOffers({ view, now }: { view: PlayerView; now: number }) {
               {o.status === 'pending' && (
                 <>
                   {' '}
-                  <Countdown until={o.respondBy} now={now} />
+                  <Timer offer={o} now={now} paused={paused} />
                 </>
               )}
             </div>

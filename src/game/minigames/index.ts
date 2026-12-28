@@ -193,6 +193,8 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
 
   s.mini = mini;
   s.card = null;
+  // Angebote ruhen, solange die Mini-Runde läuft (wird in finishMini wieder aufgehoben)
+  s.offersPausedAt ??= ctx.now;
   h.feed(s, ctx, info.icon, `Mini-Runde: ${info.name}!`);
   return mini;
 }

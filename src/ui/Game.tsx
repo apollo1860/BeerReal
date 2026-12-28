@@ -6,6 +6,7 @@ import { Announcements } from './Announcements';
 import { Logo } from './Brand';
 import { MiniGameView } from './minigames/MiniGameView';
 import { MINI_GAMES } from '../game/minigames';
+import { offersPaused } from '../game/engine';
 import { CardView } from './CardView';
 import { DistributeSheet } from './DistributeSheet';
 import { Feed } from './Feed';
@@ -106,7 +107,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
       {mission && !missionCollapsed && (
         <SecretMissionPanel mission={mission} now={now} send={send} onCollapse={() => setMissionCollapsed(true)} />
       )}
-      {myOffer && <MyOffer offer={myOffer} now={now} send={send} />}
+      {myOffer && <MyOffer offer={myOffer} now={now} paused={offersPaused(view)} send={send} />}
 
       {view.rule && (
         <div className="rule-chip">
@@ -120,7 +121,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
         view.card && <CardView view={view} card={view.card} send={send} />
       )}
 
-      <OpenOffers view={view} now={now} />
+      <OpenOffers view={view} now={now} paused={offersPaused(view)} />
       <Feed view={view} />
 
       <Announcements view={view} />
