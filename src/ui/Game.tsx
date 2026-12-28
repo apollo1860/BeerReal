@@ -35,7 +35,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
   const mission = view.missions.find((m) => m.playerId === view.me && m.status === 'active') ?? null;
   const myOffer = view.offers.find((o) => o.playerId === view.me && (o.status === 'pending' || o.status === 'accepted')) ?? null;
   const distribution = view.distributions.find((d) => d.playerId === view.me) ?? null;
-  const [missionCollapsed, setMissionCollapsed] = useCollapsed(mission?.id);
+  const [missionCollapsed, setMissionCollapsed] = useCollapsed();
   const timerDock = useTimerDock(view);
   const ruleTimers = (view.timers ?? []).filter(
     (t) => t.kind === 'rule' && t.endsAt !== null && t.endsAt > now && (view.mini || t.cardId !== view.card?.id),
@@ -113,12 +113,12 @@ export function Game({ view, conn, send, onLeave }: Props) {
         </section>
       )}
 
-      {mission &&
-        (missionCollapsed ? (
-          <CollapsedMission mission={mission} now={now} onExpand={() => setMissionCollapsed(false)} />
-        ) : (
-          <SecretMissionPanel mission={mission} now={now} send={send} onCollapse={() => setMissionCollapsed(true)} />
-        ))}
+      {/* Immer da – auch ohne Mission, damit ein Blick aufs Handy nichts verrät */}
+      {!view.settings.missionsEnabled && !mission ? null : missionCollapsed ? (
+        <CollapsedMission onExpand={() => setMissionCollapsed(false)} />
+      ) : (
+        <SecretMissionPanel key={mission?.id ?? 'none'} mission={mission} now={now} send={send} onCollapse={() => setMissionCollapsed(true)} />
+      )}
       {myOffer && <MyOffer offer={myOffer} now={now} paused={offersPaused(view)} send={send} />}
 
       <TimerDock timers={timerDock.dockTimers} now={now} send={send} />
