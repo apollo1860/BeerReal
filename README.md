@@ -9,7 +9,7 @@ Trinkspiel für **mindestens 2 Spieler**, jede*r mit dem eigenen Handy im selben
 - **Verteilen**: Wer Schlücke verteilen darf, sieht groß, wofür (Mission geschafft, Angebot erfüllt, Karte, Mini-Runde). Alle anderen bekommen eine animierte Einblendung mit Grund und Verteilung.
 - **Geheime Missionen** 🤫: Die App schickt zufälligen Spielern private Aufträge ohne Zeitlimit, z. B. heimlich Fotos von einem Körperteil machen, etwas klauen, aus fremden Getränken trinken. Der Text ist nur sichtbar, solange man den Finger draufhält.
   - Geschafft → man darf Schlücke verteilen. Wer es nicht schafft oder erwischt wird, gibt irgendwann auf → Strafschlücke.
-  - Das Missionsfenster ist immer da und sieht immer gleich aus – auch ohne Mission. Ob man eine hat (und seit wann), sieht man nur beim Gedrückthalten. Eingeklappt bleibt eine neutrale Leiste „Deine Nachricht“ ohne Uhr.
+  - Das Missionsfenster ist immer da (gleicher lila Rahmen). Ohne Mission steht klar „Aktuell keine geheime Mission“ drin; mit Mission liest man sie nur beim Gedrückthalten (inkl. Laufzeit). Eingeklappt bleibt eine neutrale Leiste „Deine Nachricht“ ohne Uhr.
   - Danach wird die Mission für alle aufgedeckt.
   - Niemand hat jemals zwei geheime Missionen gleichzeitig. Manchmal (ca. jedes dritte Mal) bekommen aber zwei Leute zur selben Zeit je eine andere.
   - Jede Mission kommt nur einmal pro Spiel. Sind alle gespielt, kommen keine neuen mehr.

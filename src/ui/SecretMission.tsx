@@ -14,25 +14,36 @@ interface Props {
 }
 
 /**
- * Bewusst unauffällig: Das Fenster ist immer da und sieht immer gleich aus –
- * ob man gerade eine Mission hat, sieht man nur, solange man den Finger
- * draufhält. So verrät ein Blick aufs Handy nichts.
+ * Das Fenster ist immer da (gleicher lila Rahmen, mit oder ohne Mission).
+ * Der Missionstext ist nur sichtbar, solange man den Finger draufhält.
  */
 export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
   const [revealed, setRevealed] = useState(false);
   const [confirming, setConfirming] = useState<null | boolean>(null);
-  const [nothing, setNothing] = useState(false);
-
   const show = () => setRevealed(true);
   const hide = () => setRevealed(false);
-  const ask = (success: boolean) => {
-    if (!mission) {
-      setNothing(true);
-      window.setTimeout(() => setNothing(false), 1800);
-      return;
-    }
-    setConfirming(success);
-  };
+
+  // Ohne Mission: gleicher Rahmen (aus der Ferne nicht zu unterscheiden),
+  // aber drinnen klar „nichts zu tun“ – kein Gedrückthalten, keine Knöpfe.
+  if (!mission) {
+    return (
+      <section className="panel secret">
+        <div className="kind-badge secret-badge"><Ico e="🤫" /> Geheim · nur du</div>
+        <div className="secret-head">
+          <Notification title="Keine Mission">
+            <div className="muted small">Gerade nichts zu tun.</div>
+          </Notification>
+          <button className="icon-btn small" aria-label="Einklappen" title="Einklappen" onClick={onCollapse}>
+            ▴
+          </button>
+        </div>
+        <div className="secret-empty">
+          <strong>Aktuell keine geheime Mission</strong>
+          <span className="muted small">Sobald du eine bekommst, vibriert dein Handy und sie erscheint hier.</span>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="panel secret">
@@ -55,41 +66,28 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
         onContextMenu={(e) => e.preventDefault()}
       >
         {revealed ? (
-          mission ? (
-            <>
-              <strong>
-                <Ico e="🤫" /> Geheime Mission <span className="muted small">· seit {formatRemaining(now - mission.issuedAt)}</span>
-              </strong>
-              <p>{mission.text}</p>
-              <p className="muted">
-                Geschafft: {sips(mission.reward)} verteilen · Aufgeben oder erwischt: {sips(mission.penalty)} trinken
-              </p>
-            </>
-          ) : (
-            <>
-              <strong>Gerade keine Mission</strong>
-              <p className="muted">Sobald du eine bekommst, vibriert dein Handy kurz.</p>
-            </>
-          )
+          <>
+            <strong>
+              <Ico e="🤫" /> Geheime Mission <span className="muted small">· seit {formatRemaining(now - mission.issuedAt)}</span>
+            </strong>
+            <p>{mission.text}</p>
+            <p className="muted">
+              Geschafft: {sips(mission.reward)} verteilen · Aufgeben oder erwischt: {sips(mission.penalty)} trinken
+            </p>
+          </>
         ) : (
           <span className="muted">Gedrückt halten zum Lesen</span>
         )}
       </div>
 
-      {confirming === null || !mission ? (
+      {confirming === null ? (
         <div className="row">
-          {nothing ? (
-            <span className="grow muted">Du hast gerade keine Mission.</span>
-          ) : (
-            <>
-              <button className="btn" onClick={() => ask(true)}>
-                <Ico e="✅" /> Geschafft
-              </button>
-              <button className="btn ghost" onClick={() => ask(false)}>
-                <Ico e="🏳️" /> Aufgeben
-              </button>
-            </>
-          )}
+          <button className="btn" onClick={() => setConfirming(true)}>
+            <Ico e="✅" /> Geschafft
+          </button>
+          <button className="btn ghost" onClick={() => setConfirming(false)}>
+            <Ico e="🏳️" /> Aufgeben
+          </button>
         </div>
       ) : (
         <div className="row">

@@ -87,14 +87,14 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
             send({ type: 'updateSettings', settings: { miniGames: next } });
           };
           return (
-            <label key={m.kind} className="toggle mini-toggle">
+            <label key={m.kind} className={`toggle mini-toggle ${tooFew ? 'too-few' : ''}`}>
               <span>
                 <span className="mini-name">
                   <Ico e={m.icon} /> {m.name}
                 </span>
-                <small className="muted">{tooFew ? `ab ${m.minPlayers} Spielern` : m.tagline}</small>
+                <small className="muted">{tooFew ? `Erst ab ${m.minPlayers} Spielern möglich` : m.tagline}</small>
               </span>
-              <input type="checkbox" checked={on} disabled={!isHost} onChange={(e) => toggle(e.target.checked)} />
+              <input type="checkbox" checked={on && !tooFew} disabled={!isHost || tooFew} onChange={(e) => toggle(e.target.checked)} />
             </label>
           );
         })}
