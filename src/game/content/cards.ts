@@ -15,7 +15,7 @@ export const CARD_KIND_WEIGHTS: Record<CardKind, number> = {
 
 /** Kurze Spielerklärung unter dem Kartentext (nur wo nötig). */
 export const CARD_KIND_HINTS: Partial<Record<CardKind, string>> = {
-  places: 'Date = einmal hin · Jeden Tag = da gehst du ab jetzt täglich hin · Abriss = weg damit. Jeder Laden genau einmal.',
+  places: 'Date = einmal hin · Täglicher Besuch = da gehst du ab jetzt jeden Tag hin · Abriss = weg damit. Jeder Laden genau einmal.',
 };
 
 export const CARD_KIND_LABELS: Record<CardKind, { title: string; icon: string }> = {
@@ -23,7 +23,7 @@ export const CARD_KIND_LABELS: Record<CardKind, { title: string; icon: string }>
   task: { title: 'Aufgabe', icon: '🎯' },
   vote: { title: 'Wer würde eher …?', icon: '🗳️' },
   kmk: { title: 'Kiss, Marry, Kill', icon: '💋' },
-  places: { title: 'Date, Jeden Tag, Abriss', icon: '🏪' },
+  places: { title: 'Date / Täglicher Besuch / Abriss', icon: '🏪' },
   neverHaveIEver: { title: 'Ich hab noch nie …', icon: '🙊' },
   rule: { title: 'Neue Regel', icon: '📜' },
   category: { title: 'Kategorie', icon: '🧠' },
@@ -132,26 +132,19 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('neverHaveIEver', 'Ich hab noch nie … mich als jemand anderes ausgegeben. Wer schon, trinkt {n}.', { sips: [1, 2] }),
   c('neverHaveIEver', 'Ich hab noch nie … in ein Taxi gekotzt. Wer schon, trinkt {n}.', { sips: [2, 3] }),
 
-  // --- Date, Jeden Tag, Abriss (Kiss Marry Kill mit Läden) -------------
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? McDonald\'s, Burger King, KFC. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Dönerbude, Pizzeria, Burgerladen. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Subway, Nordsee, Dunkin\' Donuts. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Vapiano, L\'Osteria, Hans im Glück. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Starbucks, Bäcker um die Ecke, Tankstelle. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Aldi, Lidl, Rewe. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Ikea, Primark, H&M. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Späti, Tankstelle, Bahnhofsbäcker. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Bierkönig, Megapark, Oberbayern. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Currywurstbude, Fischbrötchenstand, Dönerbude. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Shisha-Bar, Cocktailbar, Eckkneipe. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Kino, Bowlingbahn, Karaoke-Bar. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Sushi-Laden, Steakhaus, Veganes Café. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p1}: Date, Jeden Tag oder Abriss? Fitnessstudio, Sonnenstudio, Dönerbude. Wer anderer Meinung ist, trinkt {n}.', { sips: [1, 2] }),
-  c('places', '{p2} nennt drei Clubs oder Diskos aus der Gegend. {p1}: Date, Jeden Tag oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt drei Bars oder Kneipen, in denen ihr schon wart. {p1}: Date, Jeden Tag oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt drei Restaurants aus der Gegend. {p1}: Date, Jeden Tag oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p1} nennt drei Läden, in denen die ganze Runde schon war. {p2}: Date, Jeden Tag oder Abriss? Wer anders entschieden hätte, trinkt {n}.', { sips: [1, 2] }),
-  c('places', 'Alle nennen reihum ihren Lieblingsladen zum Feiern. {p1} sucht drei davon aus: Date, Jeden Tag oder Abriss? Wessen Laden abgerissen wird, trinkt {n}.', { sips: [2, 3] }),
+  // --- Date / Täglicher Besuch / Abriss (Kiss Marry Kill mit Läden) -------------
+  c('places', '{p2} nennt {p1} drei Fast-Food-Läden. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Restaurants aus der Gegend. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Clubs oder Diskos. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Bars oder Kneipen. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Imbissbuden (Döner, Currywurst, Pizza …). {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Supermärkte oder Discounter. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Cafés oder Bäckereien. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Klamottenläden. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Läden, in denen ihr schon zusammen wart. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} nennt {p1} drei Orte zum Feiern, die {p1} nicht leiden kann. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', 'Alle nennen reihum ihren Lieblingsladen zum Feiern. {p1} sucht drei davon aus: Date, Täglicher Besuch oder Abriss? Wessen Laden abgerissen wird, trinkt {n}.', { sips: [2, 3] }),
+  c('places', '{p2} und {p3} nennen zusammen drei Läden. {p1}: Date, Täglicher Besuch oder Abriss? Wer anders entschieden hätte, trinkt {n}.', { sips: [1, 2], minPlayers: 3 }),
 
   // --- Regeln -------------------------------------------------------------
   c('rule', 'Neue Regel: Wer flucht, trinkt 1.', { timer: { label: 'Fluchen verboten' } }),

@@ -4,7 +4,7 @@ Trinkspiel für **mindestens 2 Spieler**, jede*r mit dem eigenen Handy im selben
 
 ## Spielprinzip
 
-- **Öffentliche Karten** (wie Piccolo/Drinkopoly): Trinkanweisungen, Aufgaben, *Wer würde eher …?* (Abstimmung direkt am Handy), *Kiss Marry Kill*, *Date, Jeden Tag, Abriss* (Kiss Marry Kill mit Läden: Fast Food, Restaurants, Clubs …), *Ich hab noch nie*, Kategorien, Duelle und Regeln. Jede*r kann „Nächste Karte“ tippen.
+- **Öffentliche Karten** (wie Piccolo/Drinkopoly): Trinkanweisungen, Aufgaben, *Wer würde eher …?* (Abstimmung direkt am Handy), *Kiss Marry Kill*, *Date / Täglicher Besuch / Abriss* (Kiss Marry Kill mit Läden, die die Mitspieler nennen: Fast Food, Restaurants, Clubs …), *Ich hab noch nie*, Kategorien, Duelle und Regeln. Jede*r kann „Nächste Karte“ tippen.
   - **Timer**: Karten mit Zeitangabe („30 Sekunden mit der Wand flirten“) haben einen runden Timer, der per Antippen startet. Regeln gelten immer unterschiedlich lange (3–10 Min.) und laufen sofort. Timer lassen sich aus der Karte ziehen und laufen oben in einer Leiste weiter, auch bei den nächsten Karten. Bis zu 4 gleichzeitig; ab 2 steht unter jedem kurz, wofür er ist.
 - **Verteilen**: Wer Schlücke verteilen darf, sieht groß, wofür (Mission geschafft, Angebot erfüllt, Karte, Mini-Runde). Alle anderen bekommen eine animierte Einblendung mit Grund und Verteilung.
 - **Geheime Missionen** 🤫: Die App schickt zufälligen Spielern private Aufträge ohne Zeitlimit, z. B. heimlich Fotos von einem Körperteil machen, etwas klauen, aus fremden Getränken trinken. Der Text ist nur sichtbar, solange man den Finger draufhält.
