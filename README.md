@@ -13,8 +13,14 @@ Trinkspiel für **mindestens 2 Spieler**, jede*r mit dem eigenen Handy im selben
   - Annehmen → durchziehen → verteilen (Kneifen = Belohnung selbst trinken).
   - Ablehnen (oder 90 Sek. nicht reagieren) → das Angebot geht **erhöht** an eine andere Person. Das passiert 1–5 Mal (zufällig), danach verschwindet es.
   - Max. ein offenes Angebot pro Person; eine geheime Mission **und** ein Angebot gleichzeitig ist erlaubt.
+- **Mini-Runden** 🎲: Ab und zu kommt statt einer Karte eine Runde aus einem eigenen Spiel (chillig alle 10–14 Karten, normal alle 6–9, chaos alle 3–5). Der Host kann im Menü ☰ auch jederzeit eine starten. In der Lobby lässt sich jedes Spiel einzeln abschalten.
+  - **Find the Imposter** 🕵️ (ab 3 Spielern, aus `MULTIPLAYER-FINDTHEIMPOSTER`): Alle bekommen eine Frage aus derselben Kategorie, eine Person eine andere. Antworten werden gleichzeitig aufgedeckt, dann wird abgestimmt. Enttarnt → Imposter trinkt 3, sonst trinken alle anderen 2.
+  - **Von A bis Z** 🔤 (aus `VON-A-BIS-Z-V3.0`): Reihum etwas zur Kategorie nennen und den Anfangsbuchstaben tippen, jeder Buchstabe nur einmal. Nach 12–55 Sekunden klingelt ein geheimer Wecker auf allen Handys – wer dann dran ist, trinkt so viele Schlücke, wie Buchstaben weg sind.
+  - **Glasklar** 🥛 (aus `Glasklar`): Eine „Nenne ein …“-Frage. Je naheliegender die Antwort, desto voller das Glas (gleiche Antworten füllen extra, „Nichts passt“ = 3). Die Antworten werden erst geladen, wenn eine Frage aus der Kategorie dran ist (`public/glasklar/`).
+  - **Früher oder Später** 🎵 (aus `Fr-her-oder-Sp-ter`): 5 Lieder, die Musik läuft beim Host (Ausschnitt von Deezer bzw. iTunes). Alle tippen, ob das Lied früher oder später erschien als das davor – wer falsch liegt, trinkt einen Schluck.
+  - **Drinkico Pferderennen** 🏇 (aus `Drinkico`): Wette auf Sieg, Top 3 oder Letzter mit 1–5 Schlücken Einsatz. Das Rennen läuft auf allen Handys gleich. Gewonnen → Einsatz × Quote verteilen (max. 20), verloren → Einsatz trinken.
 - **Verteilen**: Wer Schlücke verteilen darf, macht das direkt in der App. Am Ende gibt es eine Statistik mit Awards.
-- **Einstellungen** in der Lobby: Tempo (chillig / normal / chaos), Missionen & Angebote an/aus, Spicy-Inhalte an/aus.
+- **Einstellungen** in der Lobby: Tempo (chillig / normal / chaos), Missionen & Angebote an/aus, Spicy-Inhalte an/aus, Mini-Runden einzeln an/aus.
 
 ## Firebase einrichten (einmalig, ca. 10 Minuten)
 
@@ -53,10 +59,13 @@ src/game/            Spiellogik (reines TypeScript, ohne UI)
   engine.ts          applyAction(state, action, ctx) -> state, Timer im tick()
   view.ts            Was ein Spieler sehen darf (fremde Missionen werden ausgeblendet)
   content/           Karten, geheime Missionen, Angebote (hier neue Inhalte ergänzen)
+                     sowie die Inhalte der Mini-Runden (Imposter-Fragen, A–Z-Kategorien, Lieder, Glasklar-Katalog)
+  minigames/         Mini-Runden: Ablauf (index.ts), Glasklar-Suche/-Wertung, Pferderennen
 src/net/
   types.ts           GameBackend / RoomConnection – das Interface für die UI
   local.ts           Lokales Backend (BroadcastChannel, Host-Tab führt die Engine aus)
-src/ui/              React-Screens
+src/ui/              React-Screens (Mini-Runden in src/ui/minigames/)
+public/glasklar/     Glasklar-Antworten je Kategorie (werden bei Bedarf geladen)
 ```
 
 ## Wie Firebase genutzt wird

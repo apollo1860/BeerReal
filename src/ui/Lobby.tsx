@@ -1,5 +1,6 @@
 import { Avatar, Logo } from './Brand';
-import { MIN_PLAYERS, type ClientAction, type PlayerView, type Tempo } from '../game/types';
+import { MIN_PLAYERS, type ClientAction, type MiniKind, type PlayerView, type Tempo } from '../game/types';
+import { MINI_GAMES } from '../game/minigames';
 
 interface Props {
   view: PlayerView;
@@ -64,6 +65,28 @@ export function Lobby({ view, send, onLeave }: Props) {
         <Toggle label="🤫 Geheime Missionen" value={s.missionsEnabled} disabled={!isHost} onChange={(v) => send({ type: 'updateSettings', settings: { missionsEnabled: v } })} />
         <Toggle label="📣 Offene Angebote" value={s.offersEnabled} disabled={!isHost} onChange={(v) => send({ type: 'updateSettings', settings: { offersEnabled: v } })} />
         <Toggle label="🌶️ Spicy Inhalte" value={s.spicy} disabled={!isHost} onChange={(v) => send({ type: 'updateSettings', settings: { spicy: v } })} />
+      </section>
+
+      <section className="panel">
+        <h3>Mini-Runden</h3>
+        <p className="muted small">Ab und zu kommt statt einer Karte eine Runde aus einem dieser Spiele.</p>
+        {MINI_GAMES.map((m) => {
+          const on = (s.miniGames ?? []).includes(m.kind);
+          const tooFew = view.players.length < m.minPlayers;
+          const toggle = (v: boolean) => {
+            const next: MiniKind[] = v ? [...(s.miniGames ?? []), m.kind] : (s.miniGames ?? []).filter((k) => k !== m.kind);
+            send({ type: 'updateSettings', settings: { miniGames: next } });
+          };
+          return (
+            <label key={m.kind} className="toggle mini-toggle">
+              <span>
+                {m.icon} {m.name}
+                <small className="muted">{tooFew ? `ab ${m.minPlayers} Spielern` : m.tagline}</small>
+              </span>
+              <input type="checkbox" checked={on} disabled={!isHost} onChange={(e) => toggle(e.target.checked)} />
+            </label>
+          );
+        })}
       </section>
 
       {isHost ? (

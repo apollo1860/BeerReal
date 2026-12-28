@@ -1,15 +1,81 @@
-import type { GameState, PlayerId, PlayerView, SecretMission } from './types';
+import type { GameState, MiniGame, PlayerId, PlayerView, SecretMission } from './types';
 
 /**
  * Sichtbarkeit:
- * - publicView: was alle sehen dürfen (fremde laufende Missionen raus, Stimmen verdeckt)
- * - privateView: was nur ein Spieler sieht (eigene laufende Mission, eigene Stimme)
+ * - publicView: was alle sehen dürfen (fremde laufende Missionen raus, Stimmen verdeckt,
+ *   geheime Teile der Mini-Runden weg)
+ * - privateView: was nur ein Spieler sieht (eigene laufende Mission, eigene Stimme,
+ *   eigene Frage/Antwort in der Mini-Runde)
  * Mit Firebase liegen beide Teile in getrennten Knoten mit eigenen Leserechten.
  */
 
 export interface PrivateView {
   missions: SecretMission[];
   vote: { cardId: string; targetId: PlayerId } | null;
+  /** wird über die öffentliche Mini-Runde gelegt (Felder mit Objekten werden zusammengeführt) */
+  mini?: (Partial<MiniGame> & { id: string }) | null;
+}
+
+/** Ersetzt alle Werte durch '' – man sieht nur, wer schon etwas abgegeben hat. */
+function maskValues<T>(rec: Record<string, T> | undefined): Record<string, T> {
+  return Object.fromEntries(Object.keys(rec ?? {}).map((k) => [k, ''])) as Record<string, T>;
+}
+
+export function publicMini(m: MiniGame | null | undefined): MiniGame | null {
+  if (!m) return null;
+  if (m.result) return m;
+  switch (m.kind) {
+    case 'imposter':
+      return {
+        ...m,
+        question: m.phase === 'answer' ? '' : m.question,
+        imposterQuestion: '',
+        imposterId: '',
+        answers: m.phase === 'answer' ? maskValues(m.answers) : m.answers,
+        votes: maskValues(m.votes),
+      };
+    case 'abc':
+      return { ...m, endsAt: 0 };
+    case 'glasklar':
+      return { ...m, answers: maskValues(m.answers) };
+    case 'timeline': {
+      const shown = m.phase === 'guess' ? m.index : m.index + 1;
+      return { ...m, songs: m.songs.slice(0, shown), guesses: m.phase === 'guess' ? maskValues(m.guesses) : m.guesses };
+    }
+    case 'horses':
+      return m.phase === 'bet' ? { ...m, seed: 0, bets: maskValues(m.bets) } : m;
+  }
+}
+
+export function privateMini(m: MiniGame | null | undefined, me: PlayerId, hostId: PlayerId): PrivateView['mini'] {
+  if (!m || m.result) return null;
+  switch (m.kind) {
+    case 'imposter': {
+      const own: Partial<typeof m> & { id: string } = { id: m.id };
+      if (m.phase === 'answer') {
+        own.question = m.imposterId === me ? m.imposterQuestion : m.question;
+        if (m.answers[me]) own.answers = { [me]: m.answers[me] };
+      }
+      if (m.votes[me]) own.votes = { [me]: m.votes[me] };
+      return own;
+    }
+    case 'glasklar':
+      return m.answers[me] ? { id: m.id, answers: { [me]: m.answers[me] } } : null;
+    case 'timeline': {
+      const own: Partial<typeof m> & { id: string } = { id: m.id };
+      if (m.phase === 'guess' && m.guesses[me]) own.guesses = { [me]: m.guesses[me] };
+      // Die Musik läuft beim Host: er bekommt Interpret und Titel (ohne Jahr) zum Abspielen.
+      if (m.phase === 'guess' && me === hostId) {
+        const song = m.songs[m.index];
+        own.songs = [...m.songs.slice(0, m.index), { year: 0, artist: song.artist, title: song.title }];
+      }
+      return own;
+    }
+    case 'horses':
+      return m.phase === 'bet' && m.bets[me] ? { id: m.id, bets: { [me]: m.bets[me] } } : null;
+    default:
+      return null;
+  }
 }
 
 export function publicView(state: GameState): GameState {
@@ -21,8 +87,10 @@ export function publicView(state: GameState): GameState {
   return {
     ...state,
     card: maskedCard,
+    mini: publicMini(state.mini),
     missions: state.missions.filter((m) => m.status !== 'active' && m.status !== 'cancelled'),
     recentTemplates: [],
+    miniRecent: [],
   };
 }
 
@@ -32,7 +100,21 @@ export function privateView(state: GameState, me: PlayerId): PrivateView {
   return {
     missions: state.missions.filter((m) => m.playerId === me && m.status === 'active'),
     vote: card && target ? { cardId: card.id, targetId: target } : null,
+    mini: privateMini(state.mini, me, state.hostId),
   };
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function mergeMini(pub: MiniGame | null | undefined, patch: PrivateView['mini']): MiniGame | null {
+  if (!pub) return null;
+  if (!patch || patch.id !== pub.id) return pub;
+  const out: Record<string, unknown> = { ...pub };
+  for (const [key, value] of Object.entries(patch)) {
+    const current = out[key];
+    out[key] = isObject(current) && isObject(value) ? { ...current, ...value } : value;
+  }
+  return out as unknown as MiniGame;
 }
 
 export function mergeView(pub: GameState, priv: PrivateView | null, me: PlayerId): PlayerView {
@@ -40,7 +122,13 @@ export function mergeView(pub: GameState, priv: PrivateView | null, me: PlayerId
   if (card && priv?.vote && priv.vote.cardId === card.id && !card.result) {
     card = { ...card, votes: { ...card.votes, [me]: priv.vote.targetId } };
   }
-  return { ...pub, me, card, missions: [...pub.missions, ...(priv?.missions ?? [])] };
+  return {
+    ...pub,
+    me,
+    card,
+    mini: mergeMini(pub.mini, priv?.mini),
+    missions: [...pub.missions, ...(priv?.missions ?? [])],
+  };
 }
 
 export function viewFor(state: GameState, me: PlayerId): PlayerView {

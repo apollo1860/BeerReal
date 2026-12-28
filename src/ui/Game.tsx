@@ -4,6 +4,8 @@ import type { ClientAction, PlayerView } from '../game/types';
 import type { RoomConnection } from '../net/types';
 import { Announcements } from './Announcements';
 import { Logo } from './Brand';
+import { MiniGameView } from './minigames/MiniGameView';
+import { MINI_GAMES } from '../game/minigames';
 import { CardView } from './CardView';
 import { DistributeSheet } from './DistributeSheet';
 import { Feed } from './Feed';
@@ -61,6 +63,25 @@ export function Game({ view, conn, send, onLeave }: Props) {
       {menu && (
         <section className="panel">
           <Scoreboard view={view} />
+          {isHost && (!view.mini || view.mini.result) && (
+            <div className="mini-start">
+              <h3>Mini-Runde jetzt starten</h3>
+              <div className="chips">
+                {MINI_GAMES.filter((m) => view.players.length >= m.minPlayers).map((m) => (
+                  <button
+                    key={m.kind}
+                    className="btn"
+                    onClick={() => {
+                      send({ type: 'startMini', kind: m.kind });
+                      setMenu(false);
+                    }}
+                  >
+                    {m.icon} {m.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {isHost && (
             <button className="btn danger" onClick={() => confirm('Spiel für alle beenden?') && send({ type: 'end' })}>
               Spiel beenden
@@ -93,7 +114,11 @@ export function Game({ view, conn, send, onLeave }: Props) {
         </div>
       )}
 
-      {view.card && <CardView view={view} card={view.card} send={send} />}
+      {view.mini ? (
+        <MiniGameView view={view} mini={view.mini} send={send} now={now} offset={conn.clockOffset()} />
+      ) : (
+        view.card && <CardView view={view} card={view.card} send={send} />
+      )}
 
       <OpenOffers view={view} now={now} />
       <Feed view={view} />

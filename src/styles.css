@@ -858,3 +858,285 @@ input:not([type='checkbox']):focus {
     opacity: 1;
   }
 }
+
+/* ---------------------------------------------------------------- Mini-Runden */
+
+.card.mini {
+  background: radial-gradient(120% 90% at 70% 10%, #3a2f12 0%, #17130a 55%, #0b0a08 100%);
+  gap: 12px;
+}
+
+.card.mini .card-text {
+  flex: 0 0 auto;
+  font-size: 1.35rem;
+}
+
+.mini-form,
+.suggestions,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mini-form input {
+  flex: 1 1 180px;
+}
+
+.mini-note {
+  background: var(--panel-2);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+
+.mini-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-turn {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.mini-turn.mine {
+  color: var(--ok);
+}
+
+.mini-alarm {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--danger);
+  animation: pop 0.3s ease-out;
+}
+
+.mini-result-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.mini-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mini-start {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Von A bis Z */
+.letter-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.letter {
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.1rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  touch-action: manipulation;
+}
+
+.letter:not(:disabled):active {
+  background: var(--text);
+  color: var(--accent-ink);
+}
+
+.letter:disabled {
+  opacity: 0.25;
+}
+
+/* Glasklar */
+.glass-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.glass-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-2);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+
+.glass-list li.me {
+  outline: 2px solid var(--text);
+}
+
+.glass {
+  position: relative;
+  width: 22px;
+  height: 34px;
+  border: 2px solid #ddd;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  overflow: hidden;
+  flex: none;
+}
+
+.glass span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(#ffd34d, #f2a900);
+}
+
+/* Früher oder Später */
+.song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel-2);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.song.highlight {
+  outline: 2px solid var(--text);
+}
+
+.song.mystery {
+  border: 1px dashed var(--muted);
+  background: transparent;
+}
+
+.song-year {
+  font-size: 1.4rem;
+  font-weight: 900;
+  min-width: 3.2ch;
+  text-align: center;
+}
+
+/* Pferderennen */
+.odds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.odds th {
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.odds td {
+  padding: 3px 2px;
+}
+
+.odds td:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 9.5em;
+}
+
+.odd {
+  font: inherit;
+  font-weight: 700;
+  width: 100%;
+  padding: 7px 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.odd.active {
+  background: var(--text);
+  color: var(--accent-ink);
+}
+
+.lane-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.stake {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stake span {
+  flex: 1;
+  color: var(--muted);
+}
+
+.track {
+  --horse-w: 50px;
+  position: relative;
+  background: #1f5b2a;
+  border-radius: 14px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lane {
+  position: relative;
+  height: 30px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.25);
+}
+
+.lane:last-of-type {
+  border-bottom: none;
+}
+
+.horse {
+  position: absolute;
+  top: 2px;
+  width: var(--horse-w);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.3rem;
+  transform: scaleX(-1);
+}
+
+.horse .lane-chip {
+  transform: scaleX(-1);
+}
+
+.finish-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* Pferdenase bei Position 1 */
+  left: calc(8px + (100% - 16px - var(--horse-w)) / 1.06 + var(--horse-w));
+  width: 4px;
+  background: repeating-linear-gradient(#fff 0 6px, #000 6px 12px);
+}
+
+.standing {
+  font-size: 0.9rem;
+}

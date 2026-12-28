@@ -1,0 +1,324 @@
+import { describe, expect, it } from 'vitest';
+import { applyAction, createGame } from './engine';
+import { buildSearchIndex, computeFills, drinkSips, searchAnswers } from './minigames/glasklar';
+import { buildRace, betWon, possibleGain } from './minigames/horses';
+import { seededRng } from './random';
+import {
+  type AbcMini,
+  type Action,
+  type EngineContext,
+  type GameState,
+  type GlasklarMini,
+  type HorsesMini,
+  type ImposterMini,
+  type MiniKind,
+  type TimelineMini,
+} from './types';
+import { privateView, publicView, viewFor } from './view';
+
+function setup(playerCount = 4, seed = 7) {
+  let now = 1_000_000;
+  const rng = seededRng(seed);
+  const ctx = (): EngineContext => ({ now, rng });
+  let state = createGame('ABCDE', { id: 'p1', name: 'Anna' }, now);
+  const names = ['Ben', 'Cara', 'Dani', 'Emil'];
+  for (let i = 2; i <= playerCount; i++) state = applyAction(state, { type: 'join', by: `p${i}`, name: names[i - 2] }, ctx());
+  state = applyAction(state, { type: 'start', by: 'p1' }, ctx());
+  const g = {
+    get state() {
+      return state;
+    },
+    act(action: Action) {
+      state = applyAction(state, action, ctx());
+      return state;
+    },
+    advance(ms: number) {
+      now += ms;
+      state = applyAction(state, { type: 'tick' }, ctx());
+      return state;
+    },
+    start<K extends MiniKind>(kind: K) {
+      state = applyAction(state, { type: 'startMini', by: 'p1', kind }, ctx());
+      return state.mini as Extract<GameState['mini'] & object, { kind: K }>;
+    },
+    move(by: string, move: Parameters<typeof moveAction>[2]) {
+      state = applyAction(state, moveAction(state, by, move), ctx());
+      return state;
+    },
+    ids: () => state.players.map((p) => p.id),
+    sips: (id: string) => state.players.find((p) => p.id === id)!.stats.sipsDrunk,
+  };
+  return g;
+}
+
+function moveAction(state: GameState, by: string, move: Extract<Action, { type: 'mini' }>['move']): Action {
+  return { type: 'mini', by, miniId: state.mini!.id, move };
+}
+
+describe('Mini-Runden allgemein', () => {
+  it('kommt nach einigen Karten von selbst und danach geht es mit Karten weiter', () => {
+    const g = setup(3);
+    let guard = 0;
+    while (!g.state.mini && guard++ < 50) g.act({ type: 'nextCard', by: 'p2', currentCardId: g.state.card!.id });
+    expect(g.state.mini).not.toBeNull();
+    expect(g.state.card).toBeNull();
+    expect(guard).toBeLessThanOrEqual(10);
+    // Während der Mini-Runde gibt es keine neue Karte
+    expect(g.act({ type: 'nextCard', by: 'p2', currentCardId: null }).mini).not.toBeNull();
+  });
+
+  it('kommt nicht, wenn alle Mini-Runden abgeschaltet sind', () => {
+    const g = setup(3);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { miniGames: [] } });
+    for (let i = 0; i < 40; i++) g.act({ type: 'nextCard', by: 'p2', currentCardId: g.state.card!.id });
+    expect(g.state.mini).toBeNull();
+  });
+
+  it('Imposter braucht 3 Spieler und wird bei 2 Spielern nicht automatisch gewählt', () => {
+    const g = setup(2);
+    expect(() => g.start('imposter')).toThrow('3 Spieler');
+    for (let round = 0; round < 15; round++) {
+      while (!g.state.mini) g.act({ type: 'nextCard', by: 'p2', currentCardId: g.state.card!.id });
+      expect(g.state.mini.kind).not.toBe('imposter');
+      g.state.mini.result = { sips: {}, give: {}, text: '' };
+      g.act({ type: 'finishMini', by: 'p2', miniId: g.state.mini!.id });
+    }
+  });
+
+  it('wechselt die Spiele durch, bevor sich eins wiederholt', () => {
+    const g = setup(4);
+    const seen: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      g.act({ type: 'startMini', by: 'p1' });
+      seen.push(g.state.mini!.kind);
+      g.act({ type: 'updateSettings', by: 'p1', settings: {} });
+      // Runde hart beenden: Wecker/Fristen ablaufen lassen oder direkt verwerfen
+      g.state.mini!.result = { sips: {}, give: {}, text: '' };
+      g.act({ type: 'finishMini', by: 'p1', miniId: g.state.mini!.id });
+    }
+    expect(new Set(seen).size).toBe(5);
+  });
+
+  it('nur der Host startet eine Mini-Runde von Hand, Weiter erst nach dem Ergebnis', () => {
+    const g = setup(3);
+    expect(() => g.act({ type: 'startMini', by: 'p2', kind: 'abc' })).toThrow('Host');
+    const m = g.start('abc');
+    expect(() => g.act({ type: 'finishMini', by: 'p2', miniId: m.id })).toThrow('läuft noch');
+  });
+});
+
+describe('Find the Imposter', () => {
+  it('nur der Imposter kennt seine Frage, Antworten bleiben bis zum Schluss verdeckt', () => {
+    const g = setup(4);
+    const m = g.start('imposter') as ImposterMini;
+    const imp = m.imposterId;
+    const other = g.ids().find((id) => id !== imp)!;
+    expect(publicView(g.state).mini).toMatchObject({ question: '', imposterQuestion: '', imposterId: '' });
+    expect((viewFor(g.state, imp).mini as ImposterMini).question).toBe(m.imposterQuestion);
+    expect((viewFor(g.state, other).mini as ImposterMini).question).toBe(m.question);
+    expect(m.question).not.toBe(m.imposterQuestion);
+
+    g.move(other, { a: 'answer', text: 'Pizza' });
+    expect((publicView(g.state).mini as ImposterMini).answers[other]).toBe('');
+    expect((viewFor(g.state, other).mini as ImposterMini).answers[other]).toBe('Pizza');
+    expect(JSON.stringify(privateView(g.state, imp))).not.toContain('Pizza');
+  });
+
+  it('enttarnt: Imposter trinkt – sonst trinken alle anderen', () => {
+    for (const catchIt of [true, false]) {
+      const g = setup(4, catchIt ? 3 : 4);
+      const m = g.start('imposter') as ImposterMini;
+      const imp = m.imposterId;
+      for (const id of g.ids()) g.move(id, { a: 'answer', text: `Antwort ${id}` });
+      expect((g.state.mini as ImposterMini).phase).toBe('reveal');
+      expect((publicView(g.state).mini as ImposterMini).question).toBe(m.question);
+      expect((publicView(g.state).mini as ImposterMini).imposterId).toBe('');
+      g.move('p1', { a: 'toVote' });
+      const innocent = g.ids().filter((id) => id !== imp);
+      for (const id of g.ids()) {
+        const target = catchIt ? (id === imp ? innocent[0] : imp) : id === innocent[0] ? innocent[1] : innocent[0];
+        g.move(id, { a: 'vote', targetId: target });
+      }
+      const done = g.state.mini as ImposterMini;
+      expect(done.phase).toBe('result');
+      expect(done.caught).toBe(catchIt);
+      expect(publicView(g.state).mini).toMatchObject({ imposterId: imp });
+      if (catchIt) {
+        expect(g.sips(imp)).toBe(3);
+        for (const id of innocent) expect(g.sips(id)).toBe(0);
+      } else {
+        expect(g.sips(imp)).toBe(0);
+        for (const id of innocent) expect(g.sips(id)).toBe(2);
+      }
+    }
+  });
+});
+
+describe('Von A bis Z', () => {
+  it('Buchstaben gehen reihum weg, der geheime Wecker trifft den, der dran ist', () => {
+    const g = setup(3);
+    const m = g.start('abc') as AbcMini;
+    expect((publicView(g.state).mini as AbcMini).endsAt).toBe(0);
+    const first = m.order[0];
+    const second = m.order[1];
+    const notOnTurn = m.order.slice(1).find((id) => id !== 'p1')!;
+    expect(() => g.move(notOnTurn, { a: 'letter', letter: 'A' })).toThrow('dran');
+    g.move(first, { a: 'letter', letter: 'A' });
+    expect(() => g.move(second, { a: 'letter', letter: 'A' })).toThrow('schon weg');
+    g.move(second, { a: 'letter', letter: 'b' });
+    const third = m.order[2];
+    g.advance(60_000);
+    const done = g.state.mini as AbcMini;
+    expect(done.phase).toBe('result');
+    expect(done.loserId).toBe(third);
+    expect(g.sips(third)).toBe(2);
+  });
+
+  it('der Wecker klingelt zwischen 12 und 55 Sekunden', () => {
+    const g = setup(2);
+    const m = g.start('abc') as AbcMini;
+    const ms = m.endsAt - m.startedAt;
+    expect(ms).toBeGreaterThanOrEqual(12_000);
+    expect(ms).toBeLessThanOrEqual(55_000);
+  });
+});
+
+describe('Glasklar', () => {
+  const question = {
+    id: 'q',
+    text: 'Nenne einen Fisch',
+    answers: [
+      { id: 'a1', text: 'Lachs', tier: 1 },
+      { id: 'a2', text: 'Thunfisch', aliases: ['Tunfisch'], tier: 2 },
+      { id: 'a3', text: 'Zander', tier: 3 },
+    ],
+  };
+
+  it('Suche findet nur ganze Wörter (auch mit Tippfehler), nie per Anfangsbuchstabe', () => {
+    const index = buildSearchIndex(question);
+    expect(searchAnswers(index, 'La')).toEqual([]);
+    expect(searchAnswers(index, 'lachs')[0].text).toBe('Lachs');
+    expect(searchAnswers(index, 'Tunfisch')[0]).toMatchObject({ text: 'Thunfisch', alias: 'Tunfisch' });
+    expect(searchAnswers(index, 'Zandr')[0]).toMatchObject({ text: 'Zander', fuzzy: true });
+  });
+
+  it('Füllung: tier + Aufschlag für gleiche Antworten, gerundet ab ,5', () => {
+    const fills = computeFills(
+      {
+        a: { type: 'answer', answerId: 'a1', label: 'Lachs', tier: 1 },
+        b: { type: 'answer', answerId: 'a1', label: 'Lachs', tier: 1 },
+        c: { type: 'answer', answerId: 'x', label: 'Aal', tier: 4 },
+        d: { type: 'nothing' },
+      },
+      '',
+    );
+    expect(fills.a.fill).toBe(4);
+    expect(fills.c.fill).toBe(0.3);
+    expect(drinkSips(fills.c.fill)).toBe(0);
+    expect(fills.d.fill).toBe(3);
+    // Ranglisten: kein Aufschlag
+    expect(computeFills({ a: { type: 'answer', answerId: 'a1', label: '', tier: 1 }, b: { type: 'answer', answerId: 'a1', label: '', tier: 1 } }, 'rangliste').a.fill).toBe(3);
+  });
+
+  it('Antworten verdeckt bis alle fertig sind, der Letzte hat 20 Sekunden', () => {
+    const g = setup(3);
+    const m = g.start('glasklar') as GlasklarMini;
+    expect(m.text).toMatch(/\S/);
+    g.move('p1', { a: 'glasklar', submission: { type: 'answer', answerId: 'x', label: 'Lachs', tier: 1 } });
+    expect((publicView(g.state).mini as GlasklarMini).answers.p1).toBe('');
+    expect(JSON.stringify(viewFor(g.state, 'p2').mini)).not.toContain('Lachs');
+    g.move('p2', { a: 'glasklar', submission: { type: 'nothing' } });
+    expect((g.state.mini as GlasklarMini).lastCallAt).not.toBeNull();
+    g.advance(21_000);
+    const done = g.state.mini as GlasklarMini;
+    expect(done.phase).toBe('result');
+    expect(done.answers.p3).toEqual({ type: 'timeout' });
+    expect(g.sips('p1')).toBe(3);
+    expect(g.sips('p3')).toBe(3);
+  });
+});
+
+describe('Früher oder Später', () => {
+  it('Lied und Jahr bleiben bis zur Auflösung geheim, nur der Host bekommt Titel zum Abspielen', () => {
+    const g = setup(3);
+    const m = g.start('timeline') as TimelineMini;
+    expect(m.songs.length).toBe(6);
+    for (let i = 1; i < m.songs.length; i++) expect(m.songs[i].year).not.toBe(m.songs[i - 1].year);
+    const pub = publicView(g.state).mini as TimelineMini;
+    expect(pub.songs.length).toBe(1);
+    const hostSong = (viewFor(g.state, 'p1').mini as TimelineMini).songs[1];
+    expect(hostSong).toMatchObject({ year: 0, title: m.songs[1].title });
+    expect((viewFor(g.state, 'p2').mini as TimelineMini).songs.length).toBe(1);
+  });
+
+  it('wer falsch liegt oder nicht tippt, trinkt pro Lied einen Schluck', () => {
+    const g = setup(3);
+    const m = g.start('timeline') as TimelineMini;
+    const right = m.songs[1].year > m.songs[0].year ? 'later' : 'earlier';
+    const wrong = right === 'later' ? 'earlier' : 'later';
+    g.move('p1', { a: 'guess', guess: right });
+    g.move('p2', { a: 'guess', guess: wrong });
+    g.move('p1', { a: 'reveal' });
+    expect((g.state.mini as TimelineMini).phase).toBe('reveal');
+    expect([g.sips('p1'), g.sips('p2'), g.sips('p3')]).toEqual([0, 1, 1]);
+    expect((publicView(g.state).mini as TimelineMini).songs.length).toBe(2);
+    for (let i = 2; i <= 5; i++) {
+      g.move('p1', { a: 'next' });
+      g.move('p1', { a: 'reveal' });
+    }
+    g.move('p1', { a: 'next' });
+    const done = g.state.mini as TimelineMini;
+    expect(done.result).toBeDefined();
+    // nicht doppelt getrunken: pro Lied 1 Schluck für alle drei (nach Lied 1 niemand mehr getippt)
+    expect(g.sips('p3')).toBe(5);
+    expect(done.result!.sips.p3).toBe(5);
+  });
+});
+
+describe('Drinkico Pferderennen', () => {
+  it('Rennen ist durch den Seed festgelegt und auf allen Handys gleich', () => {
+    const horses = [5, 3.6, 2.7, 2, 1.4, 0.9].map((s, i) => ({ name: `H${i}`, s }));
+    expect(buildRace(42, horses).order).toEqual(buildRace(42, horses).order);
+    expect(betWon('W2', [2, 0, 1, 3, 4, 5])).toBe(true);
+    expect(betWon('T1', [2, 0, 1, 3, 4, 5])).toBe(true);
+    expect(betWon('L5', [2, 0, 1, 3, 4, 5])).toBe(true);
+    expect(betWon('L4', [2, 0, 1, 3, 4, 5])).toBe(false);
+    expect(possibleGain({ W0: 30 }, { pick: 'W0', stake: 5 })).toBe(20);
+  });
+
+  it('Seed und Wetten sind vor dem Start verdeckt; Gewinner verteilen, Verlierer trinken', () => {
+    const g = setup(3);
+    const m = g.start('horses') as HorsesMini;
+    expect((publicView(g.state).mini as HorsesMini).seed).toBe(0);
+    expect(() => g.move('p1', { a: 'bet', pick: 'W0', stake: 9 })).toThrow('Einsatz');
+    const order = buildRace(m.seed, m.horses).order;
+    g.move('p1', { a: 'bet', pick: `W${order[0]}`, stake: 2 });
+    expect((publicView(g.state).mini as HorsesMini).bets.p1).toBe('');
+    g.move('p2', { a: 'bet', pick: `W${order[5]}`, stake: 3 });
+    g.move('p3', { a: 'bet', pick: `L${order[5]}`, stake: 1 });
+    const racing = g.state.mini as HorsesMini;
+    expect(racing.phase).toBe('race');
+    expect(publicView(g.state).mini).toMatchObject({ seed: m.seed });
+    g.advance(40_000);
+    const done = g.state.mini as HorsesMini;
+    expect(done.phase).toBe('result');
+    expect(done.order).toEqual(order);
+    expect(g.sips('p2')).toBe(3);
+    expect(g.sips('p1')).toBe(0);
+    const dists = g.state.distributions.filter((d) => d.playerId === 'p1' || d.playerId === 'p3');
+    expect(dists.map((d) => d.playerId).sort()).toEqual(['p1', 'p3']);
+    expect(dists.find((d) => d.playerId === 'p1')!.sips).toBe(possibleGain(m.odds, { pick: `W${order[0]}`, stake: 2 }));
+  });
+});
+
+describe('Spieler verlässt eine Mini-Runde', () => {
+  it('Von A bis Z läuft mit den übrigen weiter', () => {
+    const g = setup(3);
+    const m = g.start('abc') as AbcMini;
+    const leaver = m.order[0] === 'p1' ? m.order[1] : m.order[0];
+    g.act({ type: 'leave', by: leaver });
+    expect((g.state.mini as AbcMini).order).not.toContain(leaver);
+    g.advance(60_000);
+    expect((g.state.mini as AbcMini).loserId).not.toBe(leaver);
+  });
+});

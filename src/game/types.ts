@@ -164,7 +164,133 @@ export interface Settings {
   missionsEnabled: boolean;
   offersEnabled: boolean;
   spicy: boolean;
+  /** Welche Mini-Runden zwischen den Karten vorkommen dürfen */
+  miniGames: MiniKind[];
 }
+
+// ---------------------------------------------------------------------------
+// Mini-Runden (eigene Spiele, die zwischendurch eine Runde lang laufen)
+// ---------------------------------------------------------------------------
+
+export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses';
+
+export interface MiniResult {
+  /** Wer trinkt wie viel */
+  sips: Record<PlayerId, number>;
+  /** Wer darf wie viel verteilen */
+  give: Record<PlayerId, number>;
+  text: string;
+}
+
+interface MiniBase {
+  id: string;
+  startedAt: number;
+  result?: MiniResult;
+}
+
+export interface ImposterMini extends MiniBase {
+  kind: 'imposter';
+  phase: 'answer' | 'reveal' | 'vote' | 'result';
+  category: string;
+  /** Frage der Mehrheit – öffentlich erst ab der Aufdeckung */
+  question: string;
+  /** nur der Imposter kennt sie, alle erst am Ende */
+  imposterQuestion: string;
+  imposterId: PlayerId;
+  answers: Record<PlayerId, string>;
+  votes: Record<PlayerId, PlayerId>;
+  caught?: boolean;
+}
+
+export interface AbcMini extends MiniBase {
+  kind: 'abc';
+  phase: 'play' | 'result';
+  category: string;
+  used: string[];
+  clicks: number;
+  order: PlayerId[];
+  turn: number;
+  /** Geheimer Wecker – öffentlich 0 */
+  endsAt: number;
+  loserId?: PlayerId;
+}
+
+export type GlasklarSubmission =
+  | { type: 'answer'; answerId: string; label: string; tier: number }
+  | { type: 'nothing' }
+  | { type: 'timeout' };
+
+export interface GlasklarMini extends MiniBase {
+  kind: 'glasklar';
+  phase: 'answer' | 'result';
+  questionId: string;
+  categoryId: string;
+  text: string;
+  typ: string;
+  answers: Record<PlayerId, GlasklarSubmission>;
+  /** Sobald alle bis auf einen geantwortet haben: Frist für den Letzten */
+  lastCallAt: number | null;
+  fills?: Record<PlayerId, { base: number; bonus: number; fill: number }>;
+}
+
+export interface SongCard {
+  year: number;
+  artist: string;
+  title: string;
+}
+
+export type TimelineGuess = 'earlier' | 'later';
+
+export interface TimelineMini extends MiniBase {
+  kind: 'timeline';
+  phase: 'guess' | 'reveal' | 'result';
+  /** Öffentlich nur die schon aufgedeckten Lieder */
+  songs: SongCard[];
+  /** Index des Lieds, das gerade geraten wird (ab 1, Lied 0 ist das Startlied) */
+  index: number;
+  rounds: number;
+  guesses: Record<PlayerId, TimelineGuess>;
+  /** Falsche Tipps pro Spieler (= Schlücke) */
+  tally: Record<PlayerId, number>;
+}
+
+export type HorseBetType = 'W' | 'T' | 'L';
+
+export interface HorseBet {
+  /** z. B. "W2" = Sieg auf Pferd 2 */
+  pick: string;
+  stake: number;
+}
+
+export interface HorsesMini extends MiniBase {
+  kind: 'horses';
+  phase: 'bet' | 'race' | 'result';
+  race: string;
+  horses: { name: string; s: number }[];
+  odds: Record<string, number>;
+  /** bestimmt den Rennverlauf – öffentlich erst ab dem Start */
+  seed: number;
+  bets: Record<PlayerId, HorseBet>;
+  raceStartAt?: number;
+  raceEndsAt?: number;
+  order?: number[];
+}
+
+export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini;
+
+export type MiniMove =
+  | { a: 'answer'; text: string }
+  | { a: 'reveal' }
+  | { a: 'toVote' }
+  | { a: 'vote'; targetId: PlayerId }
+  | { a: 'resolve' }
+  | { a: 'reshuffle' }
+  | { a: 'letter'; letter: string }
+  | { a: 'glasklar'; submission: GlasklarSubmission }
+  | { a: 'guess'; guess: TimelineGuess }
+  | { a: 'next' }
+  | { a: 'bet'; pick: string; stake: number }
+  | { a: 'race' };
 
 export type Phase = 'lobby' | 'playing' | 'ended';
 
@@ -177,6 +303,11 @@ export interface GameState {
   settings: Settings;
   card: ActiveCard | null;
   cardsPlayed: number;
+  mini: MiniGame | null;
+  /** Nach so vielen gespielten Karten kommt die nächste Mini-Runde */
+  nextMiniAt: number | null;
+  /** zuletzt gespielte Mini-Runden und Inhalte (gegen Wiederholungen) */
+  miniRecent: string[];
   rule: { text: string; setAt: number } | null;
   missions: SecretMission[];
   offers: Offer[];
@@ -210,6 +341,9 @@ export type ClientAction =
   | { type: 'respondOffer'; offerId: string; accept: boolean }
   | { type: 'completeOffer'; offerId: string; done: boolean }
   | { type: 'distribute'; distributionId: string; allocation: Record<PlayerId, number> }
+  | { type: 'startMini'; kind?: MiniKind }
+  | { type: 'mini'; miniId: string; move: MiniMove }
+  | { type: 'finishMini'; miniId: string }
   | { type: 'end' }
   /** Nur zum Testen: sofort eine Mission/ein Angebot verschicken */
   | { type: 'debugSpawn'; what: 'mission' | 'offer' };

@@ -1,6 +1,17 @@
 import { CARD_KIND_WEIGHTS, CARD_TEMPLATES } from './content/cards';
 import { MISSION_TEMPLATES } from './content/missions';
 import { OFFER_TEMPLATES } from './content/offers';
+import {
+  ALL_MINI_KINDS,
+  miniDue,
+  miniMove,
+  miniRemovePlayer,
+  miniTick,
+  miniTickDue,
+  scheduleNextMini,
+  startMini,
+  type MiniHelpers,
+} from './minigames';
 import { pick, pickWeighted, randInt, randRange, shuffle } from './random';
 import {
   GameError,
@@ -45,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   missionsEnabled: true,
   offersEnabled: true,
   spicy: true,
+  miniGames: [...ALL_MINI_KINDS],
 };
 
 export function createGame(code: string, host: { id: PlayerId; name: string }, now: number): GameState {
@@ -57,6 +69,9 @@ export function createGame(code: string, host: { id: PlayerId; name: string }, n
     settings: { ...DEFAULT_SETTINGS },
     card: null,
     cardsPlayed: 0,
+    mini: null,
+    nextMiniAt: null,
+    miniRecent: [],
     rule: null,
     missions: [],
     offers: [],
@@ -92,6 +107,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
     case 'updateSettings':
       requireHost(s, by);
       s.settings = { ...s.settings, ...action.settings };
+      if (action.settings.miniGames) s.settings.miniGames = action.settings.miniGames.filter((k) => ALL_MINI_KINDS.includes(k));
       return s;
 
     case 'start':
@@ -102,13 +118,42 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       s.nextMissionAt = ctx.now + randInt(ctx.rng, 1, 2) * MINUTE;
       s.nextOfferAt = ctx.now + randInt(ctx.rng, 2, 3) * MINUTE;
       addFeed(s, ctx, '🍻', 'Das Spiel beginnt! Handys bereithalten – es kann jederzeit eine geheime Nachricht kommen.');
+      scheduleNextMini(s, ctx);
       drawCard(s, ctx);
       return s;
 
     case 'nextCard':
       requirePlaying(s);
       // Doppelt getippt / veraltet -> ignorieren
-      if ((s.card?.id ?? null) !== action.currentCardId) return state;
+      if (s.mini || (s.card?.id ?? null) !== action.currentCardId) return state;
+      if (miniDue(s)) {
+        startMini(s, ctx, miniHelpers);
+        scheduleNextMini(s, ctx);
+      } else {
+        drawCard(s, ctx);
+      }
+      return s;
+
+    case 'startMini':
+      requireHost(s, by);
+      requirePlaying(s);
+      if (s.mini && !s.mini.result) throw new GameError('Es läuft schon eine Mini-Runde.');
+      startMini(s, ctx, miniHelpers, action.kind);
+      scheduleNextMini(s, ctx);
+      return s;
+
+    case 'mini':
+      requirePlaying(s);
+      if (!s.mini || s.mini.id !== action.miniId) throw new GameError('Diese Mini-Runde ist vorbei.');
+      miniMove(s, ctx, miniHelpers, by, action.move);
+      return s;
+
+    case 'finishMini':
+      requirePlaying(s);
+      // Doppelt getippt / veraltet -> ignorieren
+      if (!s.mini || s.mini.id !== action.miniId) return state;
+      if (!s.mini.result) throw new GameError('Die Mini-Runde läuft noch.');
+      s.mini = null;
       drawCard(s, ctx);
       return s;
 
@@ -244,6 +289,7 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
   const due =
     state.missions.some((m) => m.status === 'active' && m.deadline <= now) ||
     state.offers.some((o) => o.status === 'pending' && o.respondBy <= now) ||
+    (state.phase === 'playing' && miniTickDue(state, now)) ||
     (state.phase === 'playing' &&
       ((state.settings.missionsEnabled && state.nextMissionAt !== null && state.nextMissionAt <= now) ||
         (state.settings.offersEnabled && state.nextOfferAt !== null && state.nextOfferAt <= now)));
@@ -270,6 +316,8 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
   for (const offer of s.offers) {
     if (offer.status === 'pending' && offer.respondBy <= now) declineOffer(s, offer, ctx, 'hat zu lange gezögert');
   }
+
+  if (s.phase === 'playing') miniTick(s, ctx, miniHelpers);
 
   if (s.phase === 'playing') {
     const intervals = TEMPO_INTERVALS[s.settings.tempo];
@@ -343,6 +391,7 @@ function leave(s: GameState, id: PlayerId, ctx: EngineContext) {
     const votes = Object.entries(s.card.votes).filter(([voter, target]) => voter !== id && target !== id);
     s.card.votes = Object.fromEntries(votes);
   }
+  miniRemovePlayer(s, ctx, miniHelpers, id);
   addFeed(s, ctx, '🚪', `${name} hat das Spiel verlassen.`);
 }
 
@@ -551,6 +600,14 @@ function declineOffer(s: GameState, offer: Offer, ctx: EngineContext, verb: stri
 // ---------------------------------------------------------------------------
 // Helfer
 // ---------------------------------------------------------------------------
+
+const miniHelpers: MiniHelpers = {
+  drink: (s, id, n) => drink(s, id, n),
+  give: (s, ctx, id, n, reason) => addDistribution(s, ctx, id, n, reason),
+  feed: (s, ctx, icon, text) => addFeed(s, ctx, icon, text),
+  nextId: (s, prefix) => nextId(s, prefix),
+  name: (s, id) => playerName(s, id),
+};
 
 function addDistribution(s: GameState, ctx: EngineContext, playerId: PlayerId, amount: number, reason: string) {
   if (amount <= 0 || s.players.length < 2) return;

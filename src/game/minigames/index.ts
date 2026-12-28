@@ -1,0 +1,548 @@
+import { ABC_CATEGORIES } from '../content/abc';
+import { GLASKLAR_QUESTIONS } from '../content/glasklar';
+import { IMPOSTER_CATEGORIES } from '../content/imposter';
+import { SONGS } from '../content/songs';
+import { pick, randInt, shuffle } from '../random';
+import {
+  GameError,
+  type AbcMini,
+  type EngineContext,
+  type GameState,
+  type GlasklarMini,
+  type HorsesMini,
+  type ImposterMini,
+  type MiniGame,
+  type MiniKind,
+  type MiniMove,
+  type MiniResult,
+  type PlayerId,
+  type TimelineGuess,
+  type TimelineMini,
+} from '../types';
+import { GLASKLAR_CONFIG, computeFills, drinkSips } from './glasklar';
+import { MAX_STAKE, betLabel, betWon, buildRace, drawHorses, possibleGain } from './horses';
+
+/**
+ * Mini-Runden: eigene Spiele, die zwischen den Karten eine Runde lang laufen.
+ * Alles hier ist rein funktional und arbeitet auf dem (schon kopierten) Zustand.
+ */
+
+export interface MiniInfo {
+  kind: MiniKind;
+  name: string;
+  icon: string;
+  tagline: string;
+  minPlayers: number;
+}
+
+export const MINI_GAMES: MiniInfo[] = [
+  { kind: 'imposter', name: 'Find the Imposter', icon: '🕵️', tagline: 'Einer hat eine andere Frage. Findet ihn!', minPlayers: 3 },
+  { kind: 'abc', name: 'Von A bis Z', icon: '🔤', tagline: 'Reihum etwas nennen, bis der geheime Wecker klingelt.', minPlayers: 2 },
+  { kind: 'glasklar', name: 'Glasklar', icon: '🥛', tagline: 'Je offensichtlicher die Antwort, desto voller das Glas.', minPlayers: 2 },
+  { kind: 'timeline', name: 'Früher oder Später', icon: '🎵', tagline: 'Erschien das Lied früher oder später als das davor?', minPlayers: 2 },
+  { kind: 'horses', name: 'Drinkico Pferderennen', icon: '🏇', tagline: 'Wetten, zuschauen, trinken.', minPlayers: 2 },
+];
+
+export const ALL_MINI_KINDS: MiniKind[] = MINI_GAMES.map((m) => m.kind);
+
+export const miniInfo = (kind: MiniKind) => MINI_GAMES.find((m) => m.kind === kind)!;
+
+/** Nach wie vielen Karten die nächste Mini-Runde kommt. */
+export const MINI_GAPS = { chill: [10, 14], normal: [6, 9], chaos: [3, 5] } as const;
+
+const IMPOSTER_CAUGHT_SIPS = 3;
+const IMPOSTER_WINS_SIPS = 2;
+const TIMELINE_ROUNDS = 5;
+const ABC_TIMER_MS: [number, number] = [12_000, 55_000];
+const RECENT_LIMIT = 300;
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+export interface MiniHelpers {
+  drink: (s: GameState, id: PlayerId, n: number) => void;
+  give: (s: GameState, ctx: EngineContext, id: PlayerId, n: number, reason: string) => void;
+  feed: (s: GameState, ctx: EngineContext, icon: string, text: string) => void;
+  nextId: (s: GameState, prefix: string) => string;
+  name: (s: GameState, id: PlayerId) => string;
+}
+
+export function enabledMinis(s: GameState): MiniKind[] {
+  return (s.settings.miniGames ?? []).filter((k) => s.players.length >= miniInfo(k).minPlayers);
+}
+
+export function scheduleNextMini(s: GameState, ctx: EngineContext) {
+  const [min, max] = MINI_GAPS[s.settings.tempo];
+  s.nextMiniAt = s.cardsPlayed + randInt(ctx.rng, min, max);
+}
+
+export function miniDue(s: GameState): boolean {
+  return enabledMinis(s).length > 0 && s.nextMiniAt !== null && s.nextMiniAt !== undefined && s.cardsPlayed >= s.nextMiniAt;
+}
+
+function recent(s: GameState): string[] {
+  s.miniRecent ??= [];
+  return s.miniRecent;
+}
+
+function remember(s: GameState, key: string) {
+  const list = recent(s);
+  list.push(key);
+  if (list.length > RECENT_LIMIT) list.splice(0, list.length - RECENT_LIMIT);
+}
+
+/** Wählt die Mini-Runde, die am längsten nicht dran war. */
+function chooseKind(s: GameState, ctx: EngineContext): MiniKind | null {
+  const kinds = enabledMinis(s);
+  if (kinds.length === 0) return null;
+  const list = recent(s);
+  const lastIndex = (k: MiniKind) => list.lastIndexOf(`kind:${k}`);
+  const oldest = Math.min(...kinds.map(lastIndex));
+  return pick(ctx.rng, kinds.filter((k) => lastIndex(k) === oldest));
+}
+
+function freshPick<T>(s: GameState, ctx: EngineContext, items: T[], key: (t: T) => string): T {
+  const used = new Set(recent(s));
+  const fresh = items.filter((t) => !used.has(key(t)));
+  const chosen = pick(ctx.rng, fresh.length > 0 ? fresh : items);
+  remember(s, key(chosen));
+  return chosen;
+}
+
+export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, wanted?: MiniKind): MiniGame {
+  const kind = wanted ?? chooseKind(s, ctx);
+  if (!kind) throw new GameError('Keine Mini-Runde verfügbar.');
+  const info = miniInfo(kind);
+  if (s.players.length < info.minPlayers) throw new GameError(`${info.name} braucht mindestens ${info.minPlayers} Spieler.`);
+  remember(s, `kind:${kind}`);
+  const id = h.nextId(s, 'g');
+  const base = { id, startedAt: ctx.now };
+  let mini: MiniGame;
+
+  switch (kind) {
+    case 'imposter': {
+      const cat = freshPick(s, ctx, IMPOSTER_CATEGORIES, (c) => `imp:${c.name}`);
+      const [question, imposterQuestion] = shuffle(ctx.rng, cat.questions);
+      mini = {
+        ...base,
+        kind,
+        phase: 'answer',
+        category: cat.name,
+        question,
+        imposterQuestion,
+        imposterId: pick(ctx.rng, s.players).id,
+        answers: {},
+        votes: {},
+      } satisfies ImposterMini;
+      break;
+    }
+    case 'abc': {
+      const category = freshPick(s, ctx, ABC_CATEGORIES, (c) => `abc:${c}`);
+      mini = {
+        ...base,
+        kind,
+        phase: 'play',
+        category,
+        used: [],
+        clicks: 0,
+        order: shuffle(ctx.rng, s.players).map((p) => p.id),
+        turn: 0,
+        endsAt: ctx.now + randInt(ctx.rng, ABC_TIMER_MS[0], ABC_TIMER_MS[1]),
+      } satisfies AbcMini;
+      break;
+    }
+    case 'glasklar': {
+      const [questionId, categoryId, text, typ] = freshPick(s, ctx, GLASKLAR_QUESTIONS, (q) => `gk:${q[0]}`);
+      mini = { ...base, kind, phase: 'answer', questionId, categoryId, text, typ, answers: {}, lastCallAt: null } satisfies GlasklarMini;
+      break;
+    }
+    case 'timeline': {
+      const used = new Set(recent(s));
+      const pool = shuffle(ctx.rng, SONGS.filter((song) => !used.has(`song:${song.artist}|${song.title}`)));
+      const source = pool.length > 50 ? pool : shuffle(ctx.rng, SONGS);
+      // Zwei Lieder hintereinander haben nie dasselbe Jahr.
+      const songs = [source[0]];
+      for (const song of source) {
+        if (songs.length > TIMELINE_ROUNDS) break;
+        if (song.year !== songs[songs.length - 1].year && !songs.includes(song)) songs.push(song);
+      }
+      songs.forEach((song) => remember(s, `song:${song.artist}|${song.title}`));
+      mini = {
+        ...base,
+        kind,
+        phase: 'guess',
+        songs: songs.map(({ year, artist, title }) => ({ year, artist, title })),
+        index: 1,
+        rounds: songs.length - 1,
+        guesses: {},
+        tally: Object.fromEntries(s.players.map((p) => [p.id, 0])),
+      } satisfies TimelineMini;
+      break;
+    }
+    case 'horses': {
+      const drawn = drawHorses(ctx.rng);
+      mini = {
+        ...base,
+        kind,
+        phase: 'bet',
+        ...drawn,
+        seed: Math.floor(ctx.rng() * 2147483646) + 1,
+        bets: {},
+      } satisfies HorsesMini;
+      break;
+    }
+  }
+
+  s.mini = mini;
+  s.card = null;
+  h.feed(s, ctx, info.icon, `Mini-Runde: ${info.name}!`);
+  return mini;
+}
+
+// ---------------------------------------------------------------------------
+// Züge
+// ---------------------------------------------------------------------------
+
+export function miniMove(s: GameState, ctx: EngineContext, h: MiniHelpers, by: PlayerId, move: MiniMove) {
+  const mini = s.mini;
+  if (!mini) throw new GameError('Gerade läuft keine Mini-Runde.');
+  if (mini.result) throw new GameError('Die Mini-Runde ist schon vorbei.');
+  const isHost = s.hostId === by;
+  const requireHost = () => {
+    if (!isHost) throw new GameError('Das darf nur der Host.');
+  };
+
+  switch (mini.kind) {
+    case 'imposter':
+      return imposterMove(s, ctx, h, mini, by, move, requireHost);
+    case 'abc':
+      return abcMove(s, ctx, h, mini, by, move, isHost);
+    case 'glasklar':
+      return glasklarMove(s, ctx, h, mini, by, move);
+    case 'timeline':
+      return timelineMove(s, ctx, h, mini, by, move, requireHost);
+    case 'horses':
+      return horsesMove(s, ctx, mini, by, move, requireHost);
+  }
+}
+
+function invalid(): never {
+  throw new GameError('Das passt gerade nicht.');
+}
+
+// ---------------------------------------------------------------- Imposter
+
+function imposterMove(
+  s: GameState,
+  ctx: EngineContext,
+  h: MiniHelpers,
+  m: ImposterMini,
+  by: PlayerId,
+  move: MiniMove,
+  requireHost: () => void,
+) {
+  const ids = s.players.map((p) => p.id);
+  switch (move.a) {
+    case 'reshuffle': {
+      requireHost();
+      if (m.phase !== 'answer' || Object.keys(m.answers).length > 0) throw new GameError('Es hat schon jemand geantwortet.');
+      const cat = IMPOSTER_CATEGORIES.find((c) => c.name === m.category);
+      if (!cat) invalid();
+      [m.question, m.imposterQuestion] = shuffle(ctx.rng, cat.questions);
+      return;
+    }
+    case 'answer': {
+      if (m.phase !== 'answer') throw new GameError('Die Antworten sind schon aufgedeckt.');
+      const text = move.text.trim().slice(0, 120);
+      if (!text) throw new GameError('Bitte gib eine Antwort ein.');
+      m.answers[by] = text;
+      if (ids.every((id) => m.answers[id])) m.phase = 'reveal';
+      return;
+    }
+    case 'reveal':
+      requireHost();
+      if (m.phase !== 'answer') return;
+      if (Object.keys(m.answers).length === 0) throw new GameError('Es hat noch niemand geantwortet.');
+      m.phase = 'reveal';
+      return;
+    case 'toVote':
+      requireHost();
+      if (m.phase === 'reveal') m.phase = 'vote';
+      return;
+    case 'vote': {
+      if (m.phase !== 'vote') throw new GameError('Gerade wird nicht abgestimmt.');
+      if (move.targetId === by) throw new GameError('Du kannst nicht für dich selbst stimmen.');
+      if (!ids.includes(move.targetId)) throw new GameError('Unbekannter Spieler.');
+      m.votes[by] = move.targetId;
+      if (ids.every((id) => m.votes[id])) resolveImposter(s, ctx, h, m);
+      return;
+    }
+    case 'resolve':
+      requireHost();
+      if (m.phase !== 'vote') return;
+      if (Object.keys(m.votes).length === 0) throw new GameError('Es hat noch niemand abgestimmt.');
+      resolveImposter(s, ctx, h, m);
+      return;
+    default:
+      invalid();
+  }
+}
+
+function resolveImposter(s: GameState, ctx: EngineContext, h: MiniHelpers, m: ImposterMini) {
+  const counts = new Map<PlayerId, number>();
+  for (const target of Object.values(m.votes)) counts.set(target, (counts.get(target) ?? 0) + 1);
+  const max = Math.max(0, ...counts.values());
+  // Enttarnt, wenn der Imposter (mit) die meisten Stimmen hat.
+  m.caught = max > 0 && counts.get(m.imposterId) === max;
+  m.phase = 'result';
+  const imposter = h.name(s, m.imposterId);
+  const sips: Record<PlayerId, number> = {};
+  if (m.caught) sips[m.imposterId] = IMPOSTER_CAUGHT_SIPS;
+  else for (const p of s.players) if (p.id !== m.imposterId) sips[p.id] = IMPOSTER_WINS_SIPS;
+  finish(s, ctx, h, m, {
+    sips,
+    give: {},
+    text: m.caught ? `${imposter} wurde enttarnt und trinkt.` : `${imposter} hat alle getäuscht – alle anderen trinken.`,
+  });
+}
+
+// ---------------------------------------------------------------- Von A bis Z
+
+function abcMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: AbcMini, by: PlayerId, move: MiniMove, isHost: boolean) {
+  if (move.a !== 'letter') invalid();
+  const letter = move.letter.toUpperCase();
+  if (!LETTERS.includes(letter)) invalid();
+  if (m.used.includes(letter)) throw new GameError(`${letter} ist schon weg.`);
+  const current = m.order[m.turn % m.order.length];
+  if (by !== current && !isHost) throw new GameError(`${h.name(s, current)} ist dran.`);
+  m.used.push(letter);
+  m.clicks++;
+  m.turn = (m.turn + 1) % m.order.length;
+  // Alle Buchstaben weg: wer jetzt dran wäre, kann nichts mehr nennen.
+  if (m.used.length === LETTERS.length) resolveAbc(s, ctx, h, m);
+}
+
+function resolveAbc(s: GameState, ctx: EngineContext, h: MiniHelpers, m: AbcMini) {
+  const loserId = m.order[m.turn % m.order.length];
+  m.loserId = loserId;
+  m.phase = 'result';
+  const n = Math.max(1, m.clicks);
+  finish(s, ctx, h, m, { sips: { [loserId]: n }, give: {}, text: `Der Wecker klingelt bei ${h.name(s, loserId)}!` });
+}
+
+// ---------------------------------------------------------------- Glasklar
+
+function glasklarMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: GlasklarMini, by: PlayerId, move: MiniMove) {
+  if (move.a !== 'glasklar') invalid();
+  if (m.phase !== 'answer') throw new GameError('Die Frage ist schon aufgelöst.');
+  if (m.answers[by]) throw new GameError('Du hast schon geantwortet.');
+  const sub = move.submission;
+  if (sub.type === 'answer') {
+    if (!Number.isInteger(sub.tier) || sub.tier < 1 || sub.tier > 5) invalid();
+    m.answers[by] = { type: 'answer', answerId: String(sub.answerId), label: String(sub.label).slice(0, 80), tier: sub.tier };
+  } else if (sub.type === 'nothing') {
+    m.answers[by] = { type: 'nothing' };
+  } else invalid();
+  checkGlasklar(s, ctx, h, m);
+}
+
+function checkGlasklar(s: GameState, ctx: EngineContext, h: MiniHelpers, m: GlasklarMini) {
+  const missing = s.players.filter((p) => !m.answers[p.id]);
+  if (missing.length === 0) return resolveGlasklar(s, ctx, h, m);
+  if (missing.length === 1 && s.players.length > 1 && m.lastCallAt === null) {
+    m.lastCallAt = ctx.now + GLASKLAR_CONFIG.lastAnswerSeconds * 1000;
+  }
+}
+
+function resolveGlasklar(s: GameState, ctx: EngineContext, h: MiniHelpers, m: GlasklarMini) {
+  for (const p of s.players) m.answers[p.id] ??= { type: 'timeout' };
+  m.fills = computeFills(m.answers, m.typ);
+  m.phase = 'result';
+  const sips: Record<PlayerId, number> = {};
+  for (const [pid, f] of Object.entries(m.fills)) sips[pid] = drinkSips(f.fill);
+  finish(s, ctx, h, m, { sips, give: {}, text: `„${m.text}“` });
+}
+
+// ---------------------------------------------------------------- Früher oder Später
+
+function timelineMove(
+  s: GameState,
+  ctx: EngineContext,
+  h: MiniHelpers,
+  m: TimelineMini,
+  by: PlayerId,
+  move: MiniMove,
+  requireHost: () => void,
+) {
+  switch (move.a) {
+    case 'guess':
+      if (m.phase !== 'guess') throw new GameError('Das Lied ist schon aufgelöst.');
+      if (move.guess !== 'earlier' && move.guess !== 'later') invalid();
+      m.guesses[by] = move.guess;
+      if (s.players.every((p) => m.guesses[p.id])) revealSong(s, h, m);
+      return;
+    case 'reveal':
+      requireHost();
+      if (m.phase === 'guess') revealSong(s, h, m);
+      return;
+    case 'next':
+      requireHost();
+      if (m.phase !== 'reveal') return;
+      if (m.index >= m.rounds) {
+        const sips = Object.fromEntries(Object.entries(m.tally).filter(([, n]) => n > 0));
+        // getrunken wurde schon pro Lied – hier nur noch die Zusammenfassung
+        finish(s, ctx, h, m, { sips, give: {}, text: 'Früher oder Später ist vorbei.' }, false);
+        return;
+      }
+      m.index++;
+      m.guesses = {};
+      m.phase = 'guess';
+      return;
+    default:
+      invalid();
+  }
+}
+
+export function timelineCorrect(m: TimelineMini, index = m.index): TimelineGuess {
+  return m.songs[index].year > m.songs[index - 1].year ? 'later' : 'earlier';
+}
+
+function revealSong(s: GameState, h: MiniHelpers, m: TimelineMini) {
+  const correct = timelineCorrect(m);
+  m.phase = 'reveal';
+  for (const p of s.players) {
+    // Wer nicht getippt hat, trinkt auch.
+    if (m.guesses[p.id] !== correct) {
+      m.tally[p.id] = (m.tally[p.id] ?? 0) + 1;
+      h.drink(s, p.id, 1);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Pferderennen
+
+function horsesMove(
+  s: GameState,
+  ctx: EngineContext,
+  m: HorsesMini,
+  by: PlayerId,
+  move: MiniMove,
+  requireHost: () => void,
+) {
+  switch (move.a) {
+    case 'bet': {
+      if (m.phase !== 'bet') throw new GameError('Das Rennen läuft schon.');
+      const stake = Math.round(move.stake);
+      if (!(move.pick in m.odds)) throw new GameError('Diese Wette gibt es nicht.');
+      if (stake < 1 || stake > MAX_STAKE) throw new GameError(`Einsatz 1 bis ${MAX_STAKE} Schlücke.`);
+      m.bets[by] = { pick: move.pick, stake };
+      if (s.players.every((p) => m.bets[p.id])) startRace(m, ctx);
+      return;
+    }
+    case 'race':
+      requireHost();
+      if (m.phase !== 'bet') return;
+      if (Object.keys(m.bets).length === 0) throw new GameError('Es hat noch niemand gewettet.');
+      startRace(m, ctx);
+      return;
+    default:
+      invalid();
+  }
+}
+
+/** Kurze Pause vor dem Start, damit alle Handys gleichzeitig loslaufen. */
+export const RACE_LEAD_MS = 1500;
+
+function startRace(m: HorsesMini, ctx: EngineContext) {
+  const plan = buildRace(m.seed, m.horses);
+  m.phase = 'race';
+  m.raceStartAt = ctx.now + RACE_LEAD_MS;
+  m.raceEndsAt = m.raceStartAt + Math.ceil(plan.end * 1000);
+  m.order = plan.order;
+}
+
+function resolveHorses(s: GameState, ctx: EngineContext, h: MiniHelpers, m: HorsesMini) {
+  m.phase = 'result';
+  const sips: Record<PlayerId, number> = {};
+  const give: Record<PlayerId, number> = {};
+  for (const [pid, bet] of Object.entries(m.bets)) {
+    if (!s.players.some((p) => p.id === pid)) continue;
+    if (betWon(bet.pick, m.order!)) give[pid] = possibleGain(m.odds, bet);
+    else sips[pid] = bet.stake;
+  }
+  const winner = m.horses[m.order![0]]?.name ?? '?';
+  finish(s, ctx, h, m, { sips, give, text: `${winner} gewinnt das ${m.race}!` });
+}
+
+// ---------------------------------------------------------------------------
+// Zeit, Abschluss, Spieler weg
+// ---------------------------------------------------------------------------
+
+export function miniTickDue(s: GameState, now: number): boolean {
+  const m = s.mini;
+  if (!m || m.result) return false;
+  if (m.kind === 'abc') return m.endsAt <= now;
+  if (m.kind === 'glasklar') return m.lastCallAt !== null && m.lastCallAt <= now;
+  if (m.kind === 'horses') return m.phase === 'race' && (m.raceEndsAt ?? Infinity) <= now;
+  return false;
+}
+
+export function miniTick(s: GameState, ctx: EngineContext, h: MiniHelpers) {
+  const m = s.mini;
+  if (!m || !miniTickDue(s, ctx.now)) return;
+  if (m.kind === 'abc') resolveAbc(s, ctx, h, m);
+  else if (m.kind === 'glasklar') resolveGlasklar(s, ctx, h, m);
+  else if (m.kind === 'horses') resolveHorses(s, ctx, h, m);
+}
+
+function finish(s: GameState, ctx: EngineContext, h: MiniHelpers, m: MiniGame, result: MiniResult, applySips = true) {
+  m.result = result;
+  const info = miniInfo(m.kind);
+  if (applySips) for (const [pid, n] of Object.entries(result.sips)) if (n > 0) h.drink(s, pid, n);
+  for (const [pid, n] of Object.entries(result.give)) if (n > 0) h.give(s, ctx, pid, n, `${info.name}: ${result.text}`);
+  const drinkers = Object.entries(result.sips).filter(([, n]) => n > 0);
+  const list = drinkers.map(([pid, n]) => `${h.name(s, pid)} ${n}`).join(', ');
+  h.feed(s, ctx, info.icon, `${info.name}: ${result.text}${list ? ` Trinken: ${list}.` : ''}`);
+}
+
+/** Spieler hat den Raum verlassen: aus der laufenden Runde nehmen. */
+export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelpers, id: PlayerId) {
+  const m = s.mini;
+  if (!m || m.result) return;
+  switch (m.kind) {
+    case 'imposter':
+      if (m.imposterId === id) {
+        m.phase = 'result';
+        m.caught = true;
+        finish(s, ctx, h, m, { sips: {}, give: {}, text: 'Der Imposter ist abgehauen. Runde ohne Wertung.' });
+        return;
+      }
+      delete m.answers[id];
+      delete m.votes[id];
+      for (const [voter, target] of Object.entries(m.votes)) if (target === id) delete m.votes[voter];
+      if (m.phase === 'answer' && s.players.every((p) => m.answers[p.id])) m.phase = 'reveal';
+      return;
+    case 'abc': {
+      const current = m.order[m.turn % m.order.length];
+      m.order = m.order.filter((p) => p !== id);
+      if (m.order.length === 0) return;
+      const at = m.order.indexOf(current);
+      m.turn = at >= 0 ? at : m.turn % m.order.length;
+      return;
+    }
+    case 'glasklar':
+      delete m.answers[id];
+      checkGlasklar(s, ctx, h, m);
+      return;
+    case 'timeline':
+      delete m.guesses[id];
+      delete m.tally[id];
+      if (m.phase === 'guess' && s.players.length > 0 && s.players.every((p) => m.guesses[p.id])) revealSong(s, h, m);
+      return;
+    case 'horses':
+      delete m.bets[id];
+      if (m.phase === 'bet' && s.players.length > 0 && s.players.every((p) => m.bets[p.id])) startRace(m, ctx);
+      return;
+  }
+}
+
+/** Kurzbeschreibung einer Wette für Anzeigen. */
+export { betLabel };

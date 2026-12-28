@@ -83,6 +83,7 @@ describe('Karten', () => {
 
   it('läuft mit 2 Spielern: Karten nennen nie dieselbe Person doppelt, Missionen und Angebote klappen', () => {
     const g = setup(2, 11);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { miniGames: [] } });
     g.act({ type: 'start', by: 'p1' });
     for (let i = 0; i < 300; i++) {
       const card = g.state.card!;
@@ -99,6 +100,7 @@ describe('Karten', () => {
 
   it('erzeugt nie Karten mit offenen Platzhaltern', () => {
     const g = setup(3, 7);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { miniGames: [] } });
     g.act({ type: 'start', by: 'p1' });
     for (let i = 0; i < 300; i++) {
       expect(g.state.card!.text).not.toMatch(/\{\w+\}/);
