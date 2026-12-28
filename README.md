@@ -104,3 +104,8 @@ Das Handy, das den Raum erstellt (Host), führt die Spiel-Engine aus. Alle ander
 Geheime Missionen sind also auch über die Entwicklertools nicht für andere sichtbar.
 
 **Wichtig:** Der Host muss die App während des Spiels offen haben (der Bildschirm bleibt automatisch an). Ist das Host-Handy weg, pausiert das Spiel und läuft weiter, sobald es zurück ist.
+
+### Kleinigkeiten
+- **Neue geheime Mission:** Oben erscheint „Neue Nachricht für dich“ (funktioniert auch auf dem iPhone, wo Vibrieren nicht geht), das Missionsfenster bzw. die eingeklappte Leiste leuchtet mit „Neu“, bis man die Mission einmal gelesen hat.
+- **Spiel beenden:** Tür-Symbol oben links. Der Host kann das Spiel für alle beenden, alle anderen können den Raum verlassen.
+- **Neue Version:** Ein offener Tab merkt, wenn eine neue Version online ist, und zeigt unten „Neue Version verfügbar · Neu laden“.

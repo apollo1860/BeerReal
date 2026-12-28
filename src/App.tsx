@@ -1,3 +1,4 @@
+import { UpdateBanner } from './ui/UpdateBanner';
 import { useEffect } from 'react';
 import { useGame } from './hooks/useGame';
 import { Game } from './ui/Game';
@@ -43,6 +44,7 @@ export function App() {
 
   return (
     <>
+      <UpdateBanner />
       {screen}
       {error && (
         <div className="toast" role="alert" onClick={clearError}>

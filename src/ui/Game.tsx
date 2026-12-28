@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNow, useWakeLock } from '../hooks/useGame';
 import type { ClientAction, PlayerView } from '../game/types';
 import type { RoomConnection } from '../net/types';
@@ -15,7 +15,7 @@ import { DistributeSheet } from './DistributeSheet';
 import { Feed } from './Feed';
 import { MyOffer, OpenOffers } from './Offers';
 import { Scoreboard } from './Scoreboard';
-import { CollapsedMission, SecretMissionPanel, useCollapsed } from './SecretMission';
+import { CollapsedMission, SecretMissionPanel, useCollapsed, useMissionSeen, NewMissionToast } from './SecretMission';
 import { Ico } from './Icon';
 
 interface Props {
@@ -29,6 +29,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
   const now = useNow(conn.clockOffset());
   useWakeLock(true);
   const [menu, setMenu] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
   const me = view.players.find((p) => p.id === view.me)!;
   const isHost = view.hostId === view.me;
 
@@ -36,6 +37,16 @@ export function Game({ view, conn, send, onLeave }: Props) {
   const myOffer = view.offers.find((o) => o.playerId === view.me && (o.status === 'pending' || o.status === 'accepted')) ?? null;
   const distribution = view.distributions.find((d) => d.playerId === view.me) ?? null;
   const [missionCollapsed, setMissionCollapsed] = useCollapsed();
+  const [missionSeen, markMissionSeen] = useMissionSeen(mission?.id);
+  const missionIsNew = !!mission && !missionSeen;
+  const [toastClosedFor, setToastClosedFor] = useState<string | null>(null);
+  const showMissionToast = missionIsNew && toastClosedFor !== mission!.id;
+  const closeMissionToast = useCallback(() => setToastClosedFor(mission?.id ?? null), [mission?.id]);
+  const openMission = () => {
+    setMissionCollapsed(false);
+    closeMissionToast();
+    window.setTimeout(() => document.getElementById('secret-mission')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  };
   const timerDock = useTimerDock(view);
   const ruleTimers = (view.timers ?? []).filter(
     (t) => t.kind === 'rule' && t.endsAt !== null && (t.pausedLeft != null || t.endsAt > now) && (view.mini || t.cardId !== view.card?.id),
@@ -51,6 +62,9 @@ export function Game({ view, conn, send, onLeave }: Props) {
     <div className="screen game">
       <header className="topbar">
         <div className="topbar-side">
+          <button className="icon-btn exit-btn" aria-label="Spiel beenden" title="Spiel beenden" onClick={() => setExitOpen(true)}>
+            <Ico e="🚪" />
+          </button>
           <span className="code-chip">{view.code}</span>
         </div>
         <div className="topbar-center">
@@ -115,9 +129,20 @@ export function Game({ view, conn, send, onLeave }: Props) {
 
       {/* Immer da – auch ohne Mission, damit ein Blick aufs Handy nichts verrät */}
       {!view.settings.missionsEnabled && !mission ? null : missionCollapsed ? (
-        <CollapsedMission onExpand={() => setMissionCollapsed(false)} />
+        <CollapsedMission isNew={missionIsNew} onExpand={() => setMissionCollapsed(false)} />
       ) : (
-        <SecretMissionPanel key={mission?.id ?? 'none'} mission={mission} now={now} send={send} onCollapse={() => setMissionCollapsed(true)} />
+        <SecretMissionPanel
+          key={mission?.id ?? 'none'}
+          mission={mission}
+          now={now}
+          send={send}
+          isNew={missionIsNew}
+          onRead={() => {
+            markMissionSeen();
+            closeMissionToast();
+          }}
+          onCollapse={() => setMissionCollapsed(true)}
+        />
       )}
       {myOffer && <MyOffer offer={myOffer} now={now} paused={offersPaused(view)} send={send} />}
 
@@ -154,6 +179,43 @@ export function Game({ view, conn, send, onLeave }: Props) {
       <OpenOffers view={view} now={now} paused={offersPaused(view)} />
       <Feed view={view} />
 
+      {exitOpen && (
+        <div className="sheet-backdrop" onClick={() => setExitOpen(false)}>
+          <section className="sheet exit-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="distribute-icon"><Ico e="🚪" /></div>
+            {isHost ? (
+              <>
+                <h3>Spiel für alle beenden?</h3>
+                <p className="muted">Alle sehen danach die Auswertung. Das lässt sich nicht rückgängig machen.</p>
+                <button
+                  className="btn danger big"
+                  onClick={() => {
+                    setExitOpen(false);
+                    send({ type: 'end' });
+                  }}
+                >
+                  Spiel für alle beenden
+                </button>
+              </>
+            ) : (
+              <>
+                <h3>Spiel beenden</h3>
+                <p className="muted">
+                  Nur {view.players.find((p) => p.id === view.hostId)?.name ?? 'der Host'} (hat den Raum erstellt) kann das Spiel für alle
+                  beenden. Du kannst den Raum aber selbst verlassen.
+                </p>
+              </>
+            )}
+            <button className="btn ghost" onClick={() => onLeave()}>
+              Nur ich verlasse den Raum
+            </button>
+            <button className="btn ghost" onClick={() => setExitOpen(false)}>
+              Weiterspielen
+            </button>
+          </section>
+        </div>
+      )}
+      {showMissionToast && <NewMissionToast onOpen={openMission} onClose={closeMissionToast} />}
       <Announcements view={view} autoCloseMs={conn instanceof BotConnection ? 2500 : undefined} />
       {distribution && <DistributeSheet key={distribution.id} view={view} distribution={distribution} send={send} />}
     </div>
