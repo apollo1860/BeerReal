@@ -4,6 +4,8 @@ import type { ClientAction, PlayerView } from '../game/types';
 import type { RoomConnection } from '../net/types';
 import { Announcements } from './Announcements';
 import { Logo } from './Brand';
+import { BotConnection } from '../net/bots';
+import { TestPanel } from './TestPanel';
 import { MiniGameView } from './minigames/MiniGameView';
 import { MINI_GAMES } from '../game/minigames';
 import { offersPaused } from '../game/engine';
@@ -58,6 +60,8 @@ export function Game({ view, conn, send, onLeave }: Props) {
           </button>
         </div>
       </header>
+
+      {conn instanceof BotConnection && <TestPanel conn={conn} view={view} now={now} />}
 
       {disconnected && <div className="warning">⚠️ Keine Verbindung zum Host – hat der Host die App noch offen?</div>}
 
@@ -124,7 +128,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
       <OpenOffers view={view} now={now} paused={offersPaused(view)} />
       <Feed view={view} />
 
-      <Announcements view={view} />
+      <Announcements view={view} autoCloseMs={conn instanceof BotConnection ? 2500 : undefined} />
       {distribution && <DistributeSheet key={distribution.id} view={view} distribution={distribution} send={send} />}
     </div>
   );

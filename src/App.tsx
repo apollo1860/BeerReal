@@ -18,7 +18,7 @@ export function App() {
 
   let screen;
   if (!conn || !view) {
-    screen = <Home busy={game.busy} onCreate={game.createRoom} onJoin={game.joinRoom} />;
+    screen = <Home busy={game.busy} onCreate={game.createRoom} onJoin={game.joinRoom} onTest={game.startTest} />;
   } else if (!view.players.some((p) => p.id === view.me)) {
     screen = (
       <div className="screen center">
@@ -27,7 +27,7 @@ export function App() {
       </div>
     );
   } else if (view.phase === 'lobby') {
-    screen = <Lobby view={view} send={game.send} onLeave={game.leave} />;
+    screen = <Lobby view={view} conn={conn} send={game.send} onLeave={game.leave} />;
   } else if (view.phase === 'playing') {
     screen = <Game view={view} conn={conn} send={game.send} onLeave={game.leave} />;
   } else {

@@ -22,6 +22,19 @@ Trinkspiel für **mindestens 2 Spieler**, jede*r mit dem eigenen Handy im selben
 - **Verteilen**: Wer Schlücke verteilen darf, macht das direkt in der App. Am Ende gibt es eine Statistik mit Awards.
 - **Einstellungen** in der Lobby: Tempo (chillig / normal / chaos), Missionen & Angebote an/aus, Spicy-Inhalte an/aus, Mini-Runden einzeln an/aus.
 
+## Testmodus mit Bots 🧪
+
+Auf der Startseite unter „🧪 Testmodus mit Bots“: Namen eingeben, 1–5 Bots wählen, „Testspiel starten“. Das Spiel läuft komplett auf diesem einen Handy bzw. Browser, ohne Firebase. Die Bots stimmen ab, antworten in Mini-Runden, erledigen ihre Missionen (oder scheitern oder verpennen sie), nehmen Angebote an oder lehnen sie ab und verteilen Schlücke.
+
+Die Testleiste oben im Spiel kann:
+- **Spielen als**: in die Sicht jedes Spielers wechseln und für ihn tippen (z. B. die geheime Mission eines Bots ansehen). Der gewählte Spieler wird nicht vom Bot gesteuert.
+- **Bots**: Tempo (langsam / normal / schnell) und **Autopilot**: Dann spielen alle, auch du, automatisch und es wird selbst weitergeblättert.
+- **Zeit**: +30 s / +1 Min / +5 Min vorspulen, um Fristen ablaufen zu lassen und neue Missionen/Angebote auszulösen.
+- **Auslösen**: sofort eine Mission, ein Angebot oder eine bestimmte Mini-Runde.
+- **Alles sehen**: alle laufenden Missionen, Angebote mit Restzeit und Erhöhungen, wer verteilen muss, Imposter, Wecker, laufendes Lied, Renngewinner und wann als Nächstes etwas kommt.
+
+In der Lobby lassen sich Bots hinzufügen und entfernen. Einblendungen schließen sich im Testmodus nach 2,5 Sekunden von selbst. Außerdem simuliert `src/game/bots.test.ts` mit denselben Bots 90 Minuten Spiel und prüft, dass nichts hängen bleibt.
+
 ## Firebase einrichten (einmalig, ca. 10 Minuten)
 
 1. Auf <https://console.firebase.google.com> ein neues Projekt anlegen (Google Analytics braucht ihr nicht).
@@ -61,9 +74,11 @@ src/game/            Spiellogik (reines TypeScript, ohne UI)
   content/           Karten, geheime Missionen, Angebote (hier neue Inhalte ergänzen)
                      sowie die Inhalte der Mini-Runden (Imposter-Fragen, A–Z-Kategorien, Lieder, Glasklar-Katalog)
   minigames/         Mini-Runden: Ablauf (index.ts), Glasklar-Suche/-Wertung, Pferderennen
+  bots.ts            Entscheidungen der Bots für den Testmodus
 src/net/
   types.ts           GameBackend / RoomConnection – das Interface für die UI
   local.ts           Lokales Backend (BroadcastChannel, Host-Tab führt die Engine aus)
+  bots.ts            Testmodus: Raum mit Bots, komplett im Browser
 src/ui/              React-Screens (Mini-Runden in src/ui/minigames/)
 public/glasklar/     Glasklar-Antworten je Kategorie (werden bei Bedarf geladen)
 ```

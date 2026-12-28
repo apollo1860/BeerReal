@@ -3,6 +3,7 @@ import type { ClientAction, PlayerView } from '../game/types';
 import { firebaseBackend } from '../net/firebase';
 import { firebaseEnabled } from '../net/firebaseConfig';
 import { localBackend } from '../net/local';
+import { TEST_CODE, clearTestRoom, createTestRoom, resumeTestRoom } from '../net/bots';
 import type { GameBackend, RoomConnection, Session } from '../net/types';
 
 export const backend: GameBackend = firebaseEnabled ? firebaseBackend : localBackend;
@@ -61,8 +62,7 @@ export function useGame() {
   useEffect(() => {
     const session = loadSession();
     if (!session) return;
-    backend
-      .resume(session)
+    (session.code === TEST_CODE ? Promise.resolve().then(() => resumeTestRoom(session)) : backend.resume(session))
       .then(attach)
       .catch(() => saveSession(null))
       .finally(() => setBusy(false));
@@ -73,6 +73,7 @@ export function useGame() {
 
   const leave = useCallback(() => {
     connRef.current?.send({ type: 'leave' });
+    if (connRef.current?.session.code === TEST_CODE) clearTestRoom();
     connRef.current?.close();
     connRef.current = null;
     saveSession(null);
@@ -88,6 +89,7 @@ export function useGame() {
     clearError: () => setError(null),
     createRoom: (name: string) => run(() => backend.createRoom(name)),
     joinRoom: (code: string, name: string) => run(() => backend.joinRoom(code, name)),
+    startTest: (name: string, bots: number) => run(async () => createTestRoom(name, bots)),
     send,
     leave,
   };

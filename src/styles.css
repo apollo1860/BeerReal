@@ -1140,3 +1140,70 @@ input:not([type='checkbox']):focus {
 .standing {
   font-size: 0.9rem;
 }
+
+/* ---------------------------------------------------------------- Testmodus */
+
+.test-panel {
+  border: 1px dashed #ffd34d;
+  gap: 8px;
+}
+
+.test-head {
+  font: inherit;
+  font-weight: 800;
+  color: #ffd34d;
+  background: none;
+  border: none;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.test-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chip {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 11px;
+  touch-action: manipulation;
+}
+
+.chip.active {
+  background: var(--text);
+  color: var(--accent-ink);
+}
+
+.test-secrets summary,
+.test-start summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.test-secrets ul {
+  margin: 8px 0 0;
+  padding-left: 16px;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.test-start {
+  gap: 10px;
+}
+
+.test-start[open] summary {
+  margin-bottom: 4px;
+}

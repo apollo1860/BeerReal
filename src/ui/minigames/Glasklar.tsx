@@ -9,23 +9,10 @@ import {
   searchAnswers,
   type GlasklarQuestion,
 } from '../../game/minigames/glasklar';
+import { loadGlasklarCategory } from '../../game/minigames/glasklarData';
 import type { GlasklarMini } from '../../game/types';
 import { Countdown } from '../Countdown';
 import { Progress, useMove, type MiniProps } from './common';
-
-const categoryCache = new Map<string, Promise<GlasklarQuestion[]>>();
-
-function loadCategory(id: string) {
-  if (!categoryCache.has(id)) {
-    const promise = fetch(`${import.meta.env.BASE_URL}glasklar/${id}.json`).then((r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      return r.json() as Promise<GlasklarQuestion[]>;
-    });
-    promise.catch(() => categoryCache.delete(id));
-    categoryCache.set(id, promise);
-  }
-  return categoryCache.get(id)!;
-}
 
 function useQuestion(categoryId: string, questionId: string) {
   const [question, setQuestion] = useState<GlasklarQuestion | null>(null);
@@ -34,7 +21,7 @@ function useQuestion(categoryId: string, questionId: string) {
     let alive = true;
     setQuestion(null);
     setError(false);
-    loadCategory(categoryId)
+    loadGlasklarCategory(categoryId)
       .then((qs) => alive && setQuestion(qs.find((q) => q.id === questionId) ?? null))
       .catch(() => alive && setError(true));
     return () => {

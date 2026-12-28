@@ -1,0 +1,151 @@
+import { buildRace } from './minigames/horses';
+import { glasklarQuestionIfLoaded } from './minigames/glasklarData';
+import { pick, randInt, shuffle } from './random';
+import type { ClientAction, GameState, MiniMove, PlayerId } from './types';
+
+/**
+ * Bots für den Testmodus: Sie entscheiden wie echte Mitspieler, eine Aktion nach der anderen.
+ * Gesteuert werden sie von der Test-Verbindung (src/net/bots.ts), die sie in kurzen Abständen fragt.
+ */
+
+export const BOT_NAMES = ['Bot Berta', 'Bot Kalle', 'Bot Uschi', 'Bot Ronny', 'Bot Gisela'];
+
+const IMPOSTER_ANSWERS = [
+  'Keine Ahnung', 'Pizza', '3', 'Auf jeden Fall', 'Nie im Leben', 'Mein Opa', 'Bier', 'Um 7 Uhr', 'Taylor Swift',
+  'Bayern München', 'Hund', 'Jein', '42', 'Vielleicht', 'Mallorca', '5 Euro', 'Mathe', 'Batman',
+];
+
+export interface BotMemory {
+  /** wann und wie ein Bot seine geheime Mission erledigt */
+  missions: Record<string, { at: number; outcome: 'success' | 'fail' | 'expire' }>;
+  /** Reaktion auf ein Angebot (pro Runde, weil es weitergereicht wird) */
+  offers: Record<string, { at: number; decision: 'accept' | 'decline' | 'ignore' | 'done' | 'chicken' }>;
+  /** seit wann eine Karte / ein Mini-Ergebnis zu sehen ist (für den Autopiloten) */
+  seen: Record<string, number>;
+}
+
+export const newBotMemory = (): BotMemory => ({ missions: {}, offers: {}, seen: {} });
+
+export interface BotContext {
+  now: number;
+  rng: () => number;
+  /** Autopilot: Bots blättern auch weiter und beenden Mini-Runden */
+  autopilot: boolean;
+}
+
+const chance = (rng: () => number, p: number) => rng() < p;
+
+/** Nächste Aktion eines Bots – oder null, wenn er gerade nichts tun will. */
+export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotMemory): ClientAction | null {
+  if (s.phase !== 'playing') return null;
+  const { now, rng } = ctx;
+  const others = s.players.filter((p) => p.id !== me);
+  const isHost = s.hostId === me;
+
+  // 1. Schlücke verteilen
+  const dist = s.distributions.find((d) => d.playerId === me);
+  if (dist && others.length > 0) {
+    const allocation: Record<PlayerId, number> = {};
+    for (let i = 0; i < dist.sips; i++) {
+      const target = pick(rng, others).id;
+      allocation[target] = (allocation[target] ?? 0) + 1;
+    }
+    return { type: 'distribute', distributionId: dist.id, allocation };
+  }
+
+  // 2. Geheime Mission: irgendwann geschafft, erwischt oder verpennt
+  const mission = s.missions.find((m) => m.playerId === me && m.status === 'active');
+  if (mission) {
+    const plan = (mem.missions[mission.id] ??= {
+      at: mission.issuedAt + (mission.deadline - mission.issuedAt) * (0.15 + rng() * 0.7),
+      outcome: rng() < 0.55 ? 'success' : rng() < 0.55 ? 'fail' : 'expire',
+    });
+    if (plan.outcome !== 'expire' && now >= plan.at) {
+      return { type: 'resolveMission', missionId: mission.id, success: plan.outcome === 'success' };
+    }
+  }
+
+  // 3. Angebote
+  const offer = s.offers.find((o) => o.playerId === me && (o.status === 'pending' || o.status === 'accepted'));
+  if (offer) {
+    const key = `${offer.id}:${offer.round}:${offer.status}`;
+    const plan = (mem.offers[key] ??=
+      offer.status === 'pending'
+        ? { at: now + randInt(rng, 3, 15) * 1000, decision: rng() < 0.45 ? 'accept' : rng() < 0.8 ? 'decline' : 'ignore' }
+        : { at: now + randInt(rng, 5, 20) * 1000, decision: rng() < 0.75 ? 'done' : 'chicken' });
+    if (now >= plan.at && plan.decision !== 'ignore') {
+      if (offer.status === 'pending') return { type: 'respondOffer', offerId: offer.id, accept: plan.decision === 'accept' };
+      return { type: 'completeOffer', offerId: offer.id, done: plan.decision === 'done' };
+    }
+  }
+
+  // 4. Mini-Runde
+  const mini = s.mini;
+  if (mini && !mini.result) {
+    const move = miniDecision(s, me, isHost, rng);
+    if (move) return { type: 'mini', miniId: mini.id, move };
+    return null;
+  }
+
+  // 5. Abstimmungskarte
+  const card = s.card;
+  if (card?.kind === 'vote' && !card.result && !card.votes?.[me]) {
+    return { type: 'vote', cardId: card.id, targetId: pick(rng, s.players).id };
+  }
+
+  // 6. Autopilot: weiterblättern (nur der Host, damit nicht alle gleichzeitig tippen)
+  if (ctx.autopilot && isHost) {
+    if (mini?.result) {
+      mem.seen[mini.id] ??= now;
+      if (now - mem.seen[mini.id] > 4000) return { type: 'finishMini', miniId: mini.id };
+    } else if (card && (card.kind !== 'vote' || card.result)) {
+      mem.seen[card.id] ??= now;
+      if (now - mem.seen[card.id] > 3000) return { type: 'nextCard', currentCardId: card.id };
+    }
+  }
+  return null;
+}
+
+function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => number): MiniMove | null {
+  const m = s.mini!;
+  switch (m.kind) {
+    case 'imposter':
+      if (m.phase === 'answer' && !m.answers[me]) return { a: 'answer', text: pick(rng, IMPOSTER_ANSWERS) };
+      if (m.phase === 'reveal' && isHost) return { a: 'toVote' };
+      if (m.phase === 'vote' && !m.votes[me]) {
+        const targets = s.players.filter((p) => p.id !== me);
+        return targets.length ? { a: 'vote', targetId: pick(rng, targets).id } : null;
+      }
+      return null;
+    case 'abc': {
+      if (m.phase !== 'play' || m.order[m.turn % m.order.length] !== me) return null;
+      const free = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((l) => !m.used.includes(l));
+      return free.length ? { a: 'letter', letter: pick(rng, free) } : null;
+    }
+    case 'glasklar': {
+      if (m.phase !== 'answer' || m.answers[me]) return null;
+      const question = glasklarQuestionIfLoaded(m.categoryId, m.questionId);
+      if (question === undefined) return null; // lädt noch
+      if (!question || question.answers.length === 0 || chance(rng, 0.12)) return { a: 'glasklar', submission: { type: 'nothing' } };
+      const answer = pick(rng, question.answers);
+      return { a: 'glasklar', submission: { type: 'answer', answerId: answer.id, label: answer.text, tier: answer.tier } };
+    }
+    case 'timeline':
+      if (m.phase === 'guess' && !m.guesses[me]) return { a: 'guess', guess: chance(rng, 0.5) ? 'earlier' : 'later' };
+      if (m.phase === 'reveal' && isHost) return { a: 'next' };
+      return null;
+    case 'horses': {
+      if (m.phase !== 'bet' || m.bets[me]) return null;
+      const keys = shuffle(rng, Object.keys(m.odds));
+      return { a: 'bet', pick: keys[0], stake: randInt(rng, 1, 5) };
+    }
+  }
+}
+
+/** Für die Test-Übersicht: wer gewinnt das Rennen (der Seed ist für alle anderen geheim). */
+export function raceWinner(s: GameState): string | null {
+  const m = s.mini;
+  if (!m || m.kind !== 'horses') return null;
+  const order = buildRace(m.seed, m.horses).order;
+  return m.horses[order[0]]?.name ?? null;
+}

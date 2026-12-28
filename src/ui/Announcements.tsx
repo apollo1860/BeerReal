@@ -7,7 +7,7 @@ import type { Announcement, PlayerView } from '../game/types';
  * alle an – nacheinander, jeweils mit „OK“ wegzutippen. Was beim Öffnen der
  * App schon da war, wird nicht nochmal gezeigt.
  */
-export function Announcements({ view }: { view: PlayerView }) {
+export function Announcements({ view, autoCloseMs }: { view: PlayerView; autoCloseMs?: number }) {
   const all = view.announcements ?? [];
   const storageKey = `beerreal:seen:${view.code}`;
   const [seen, setSeen] = useState<Set<string>>(() => {
@@ -39,6 +39,15 @@ export function Announcements({ view }: { view: PlayerView }) {
     buzzed.current = current.id;
     navigator.vibrate?.(current.sips?.[view.me] ? [200, 80, 200] : [60]);
   }, [current, view.me]);
+
+  // Testmodus: Bots erzeugen viele Einblendungen – die schließen sich dort von selbst
+  const currentId = current?.id;
+  useEffect(() => {
+    if (!currentId || !autoCloseMs) return;
+    const t = window.setTimeout(() => markSeen(currentId), autoCloseMs);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId, autoCloseMs]);
 
   if (!current) return null;
   const entries = Object.entries(current.sips ?? {}).sort(([a], [b]) => (a === view.me ? -1 : b === view.me ? 1 : 0));

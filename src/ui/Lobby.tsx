@@ -1,9 +1,13 @@
 import { Avatar, Logo } from './Brand';
+import { BotConnection } from '../net/bots';
+import type { RoomConnection } from '../net/types';
+import { TestPanel } from './TestPanel';
 import { MIN_PLAYERS, type ClientAction, type MiniKind, type PlayerView, type Tempo } from '../game/types';
 import { MINI_GAMES } from '../game/minigames';
 
 interface Props {
   view: PlayerView;
+  conn: RoomConnection;
   send: (action: ClientAction) => void;
   onLeave: () => void;
 }
@@ -14,7 +18,8 @@ const TEMPOS: { id: Tempo; label: string; hint: string }[] = [
   { id: 'chaos', label: '🔥 Chaos', hint: 'alle 1,5–3 Min.' },
 ];
 
-export function Lobby({ view, send, onLeave }: Props) {
+export function Lobby({ view, conn, send, onLeave }: Props) {
+  const test = conn instanceof BotConnection ? conn : null;
   const isHost = view.hostId === view.me;
   const link = `${location.origin}${location.pathname}?room=${view.code}`;
   const missing = MIN_PLAYERS - view.players.length;
@@ -23,14 +28,17 @@ export function Lobby({ view, send, onLeave }: Props) {
   return (
     <div className="screen">
       <h1 className="center"><Logo /></h1>
+      {test && <TestPanel conn={test} view={view} now={Date.now()} />}
 
-      <section className="panel center">
-        <div className="muted">Raumcode</div>
-        <div className="room-code">{view.code}</div>
-        <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(link)}>
-          🔗 Einladungslink kopieren
-        </button>
-      </section>
+      {!test && (
+        <section className="panel center">
+          <div className="muted">Raumcode</div>
+          <div className="room-code">{view.code}</div>
+          <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(link)}>
+            🔗 Einladungslink kopieren
+          </button>
+        </section>
+      )}
 
       <section className="panel">
         <h3>Spieler ({view.players.length})</h3>

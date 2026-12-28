@@ -6,11 +6,13 @@ interface Props {
   busy: boolean;
   onCreate: (name: string) => void;
   onJoin: (code: string, name: string) => void;
+  onTest: (name: string, bots: number) => void;
 }
 
 const NAME_KEY = 'beerreal:name';
 
-export function Home({ busy, onCreate, onJoin }: Props) {
+export function Home({ busy, onCreate, onJoin, onTest }: Props) {
+  const [bots, setBots] = useState(3);
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [code, setCode] = useState(() => new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '');
 
@@ -67,6 +69,30 @@ export function Home({ busy, onCreate, onJoin }: Props) {
       >
         Neuen Raum erstellen
       </button>
+
+      <details className="panel test-start">
+        <summary>🧪 Testmodus mit Bots</summary>
+        <p className="muted small">
+          Läuft nur auf diesem Handy, ohne Firebase. Die Bots spielen selbstständig mit. Du kannst in die Sicht jedes Spielers wechseln, die Zeit vorspulen und alles Geheime einsehen.
+        </p>
+        <div className="segmented">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} className={bots === n ? 'active' : ''} onClick={() => setBots(n)}>
+              {n} {n === 1 ? 'Bot' : 'Bots'}
+            </button>
+          ))}
+        </div>
+        <button
+          className="btn"
+          disabled={busy || !name.trim()}
+          onClick={() => {
+            remember();
+            onTest(name, bots);
+          }}
+        >
+          Testspiel starten
+        </button>
+      </details>
 
       {backend.kind === 'local' ? (
         <p className="hint">
