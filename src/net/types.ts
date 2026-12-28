@@ -1,4 +1,5 @@
 import type { ClientAction, PlayerId, PlayerView } from '../game/types';
+import type { PhotoStore } from './photos';
 
 export interface Session {
   code: string;
@@ -21,6 +22,8 @@ export interface RoomConnection {
   /** Abweichung der lokalen Uhr zur Server-/Host-Uhr in ms (für Countdowns). */
   clockOffset(): number;
   send(action: ClientAction): void;
+  /** Fotos der Runde */
+  photos(): PhotoStore;
   close(): void;
 }
 

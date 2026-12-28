@@ -1,4 +1,5 @@
 import { BotDriver } from './botDriver';
+import { FirebasePhotos } from './photos';
 import { initializeApp } from 'firebase/app';
 import { browserSessionPersistence, connectAuthEmulator, getAuth, setPersistence, signInAnonymously } from 'firebase/auth';
 import {
@@ -185,6 +186,10 @@ class FirebaseHost extends BaseConnection {
     this.emitView(mergeView(pub, privateView(this.state, this.session.playerId), this.session.playerId));
   }
 
+  protected createPhotoStore() {
+    return new FirebasePhotos(this.session, this.db, () => Date.now() + this.offset);
+  }
+
   close() {
     this.unsubs.forEach((u) => u());
     this.timers.forEach((t) => window.clearInterval(t));
@@ -267,6 +272,10 @@ class FirebaseClient extends BaseConnection {
       });
       const offError = this.onError((message) => done(() => (this.close(), reject(new Error(message)))));
     });
+  }
+
+  protected createPhotoStore() {
+    return new FirebasePhotos(this.session, this.db, () => Date.now() + this.offset);
   }
 
   close() {

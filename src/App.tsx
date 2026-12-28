@@ -6,6 +6,9 @@ import { Home } from './ui/Home';
 import { Lobby } from './ui/Lobby';
 import { Logo } from './ui/Brand';
 import { Scoreboard } from './ui/Scoreboard';
+import { PhotoGallery, useRoomPhotos } from './ui/Photos';
+import type { RoomConnection } from './net/types';
+import type { PlayerView } from './game/types';
 
 export function App() {
   const game = useGame();
@@ -37,6 +40,7 @@ export function App() {
         <h1 className="center"><Logo /></h1>
         <h2>Spiel vorbei!</h2>
         <Scoreboard view={view} />
+        <EndPhotos conn={conn} view={view} />
         <button className="btn" onClick={game.leave}>Neues Spiel</button>
       </div>
     );
@@ -53,4 +57,10 @@ export function App() {
       )}
     </>
   );
+}
+
+function EndPhotos({ conn, view }: { conn: RoomConnection; view: PlayerView }) {
+  const [photos, store] = useRoomPhotos(conn);
+  if (photos.length === 0) return null;
+  return <PhotoGallery photos={photos} store={store} me={view.me} isHost={view.hostId === view.me} />;
 }

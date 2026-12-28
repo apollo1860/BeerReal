@@ -1,3 +1,4 @@
+import { CameraSheet, PhotoGallery, useRoomPhotos } from './Photos';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNow, useWakeLock } from '../hooks/useGame';
 import type { ClientAction, PlayerView } from '../game/types';
@@ -30,6 +31,8 @@ export function Game({ view, conn, send, onLeave }: Props) {
   useWakeLock(true);
   const [menu, setMenu] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [photos, photoStore] = useRoomPhotos(conn);
   const me = view.players.find((p) => p.id === view.me)!;
   const isHost = view.hostId === view.me;
 
@@ -75,6 +78,9 @@ export function Game({ view, conn, send, onLeave }: Props) {
           </span>
         </div>
         <div className="topbar-side right">
+          <button className="icon-btn" aria-label="Foto machen" title="Foto machen" onClick={() => setCameraOpen(true)}>
+            <Ico e="📷" />
+          </button>
           <button className="icon-btn" aria-label="Menü" onClick={() => setMenu(!menu)}>
             <Ico e="☰" />
           </button>
@@ -196,7 +202,9 @@ export function Game({ view, conn, send, onLeave }: Props) {
 
       <OpenOffers view={view} now={now} paused={offersPaused(view)} />
       <Feed view={view} />
+      <PhotoGallery photos={photos} store={photoStore} me={view.me} isHost={isHost} collapsible />
 
+      {cameraOpen && <CameraSheet store={photoStore} onClose={() => setCameraOpen(false)} />}
       {exitOpen && (
         <div className="sheet-backdrop" onClick={() => setExitOpen(false)}>
           <section className="sheet exit-sheet" onClick={(e) => e.stopPropagation()}>

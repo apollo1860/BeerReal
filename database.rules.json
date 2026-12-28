@@ -40,6 +40,13 @@
             ".write": "auth != null && root.child('rooms/' + $code + '/meta').exists() && ((!data.exists() && newData.child('by').val() === auth.uid) || (!newData.exists() && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid))",
             ".validate": "newData.hasChildren(['by', 'action', 'at']) && newData.child('action').isString() && newData.child('action').val().length < 5000"
           }
+        },
+        "photos": {
+          ".read": "auth != null && root.child('rooms/' + $code + '/meta').exists()",
+          "$id": {
+            ".write": "auth != null && root.child('rooms/' + $code + '/meta').exists() && ((!data.exists() && newData.child('by').val() === auth.uid) || (!newData.exists() && (data.child('by').val() === auth.uid || root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid)))",
+            ".validate": "newData.hasChildren(['by', 'name', 'at', 'data']) && newData.child('data').isString() && newData.child('data').val().length < 700000 && newData.child('data').val().beginsWith('data:image/')"
+          }
         }
       }
     }

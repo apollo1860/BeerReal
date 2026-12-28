@@ -1,4 +1,5 @@
 import { GameError, type ClientAction, type PlayerView } from '../game/types';
+import { LocalPhotos, type PhotoStore } from './photos';
 import type { RoomConnection, Session } from './types';
 
 /** Gemeinsame Listener-Verwaltung für alle Backends. */
@@ -42,7 +43,19 @@ export abstract class BaseConnection implements RoomConnection {
 
   abstract send(action: ClientAction): void;
 
+  private photoStore: (PhotoStore & { close(): void }) | null = null;
+
+  /** Standard: Fotos im Browser (Tab-/Testmodus). Firebase überschreibt das. */
+  protected createPhotoStore(): PhotoStore & { close(): void } {
+    return new LocalPhotos(this.session);
+  }
+
+  photos(): PhotoStore {
+    return (this.photoStore ??= this.createPhotoStore());
+  }
+
   close() {
+    this.photoStore?.close();
     this.listeners.clear();
     this.errorListeners.clear();
   }
