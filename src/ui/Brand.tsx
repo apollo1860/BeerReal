@@ -1,3 +1,4 @@
+import { Ico, IconText } from './Icon';
 /** Wortmarke im BeReal-Stil: fett, weiß, mit Punkt. */
 export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   return <span className={`logo logo-${size}`}>BeerReal.</span>;
@@ -34,13 +35,13 @@ export function Shutter({ label, onClick, disabled }: { label: string; onClick: 
 export function Notification({ title, children, right }: { title: string; children?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="notif">
-      <span className="notif-icon">🍺</span>
+      <span className="notif-icon"><Ico e="🍺" /></span>
       <div className="notif-body">
         <div className="notif-top">
           <strong>BeerReal</strong>
           <span className="notif-right">{right ?? 'jetzt'}</span>
         </div>
-        <div className="notif-title">{title}</div>
+        <div className="notif-title"><IconText text={title} /></div>
         {children}
       </div>
     </div>

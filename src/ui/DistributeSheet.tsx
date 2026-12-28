@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { sips } from '../game/engine';
 import type { ClientAction, Distribution, PlayerView } from '../game/types';
+import { Ico } from './Icon';
 
 interface Props {
   view: PlayerView;
@@ -24,7 +25,7 @@ export function DistributeSheet({ view, distribution, send }: Props) {
   return (
     <div className="sheet-backdrop">
       <section className="sheet distribute-sheet">
-        <div className="distribute-icon">{distribution.icon ?? '🍺'}</div>
+        <div className="distribute-icon"><Ico e={distribution.icon ?? '🍺'} /></div>
         {distribution.title && <div className="distribute-why">{distribution.title}</div>}
         <h3>Du darfst {sips(distribution.sips)} verteilen!</h3>
         <p className="muted">

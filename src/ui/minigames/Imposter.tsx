@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { playerName } from '../../game/engine';
 import type { ImposterMini } from '../../game/types';
 import { Progress, useMove, type MiniProps } from './common';
+import { Ico, IconText } from '../Icon';
 
 export function ImposterView({ view, mini, send }: MiniProps<ImposterMini>) {
   const move = useMove(mini, send);
@@ -18,7 +19,7 @@ export function ImposterView({ view, mini, send }: MiniProps<ImposterMini>) {
         <p className="card-text">{mini.question || '…'}</p>
         <p className="muted small">Achtung: Eine Person hat eine andere Frage bekommen. Antwortet still – niemand sagt seine Frage laut!</p>
         {myAnswer ? (
-          <p className="mini-note">✅ Deine Antwort: „{myAnswer}“</p>
+          <p className="mini-note"><Ico e="✅" /> Deine Antwort: „{myAnswer}“</p>
         ) : (
           <form
             className="mini-form"
@@ -36,7 +37,7 @@ export function ImposterView({ view, mini, send }: MiniProps<ImposterMini>) {
         <Progress done={answered} total={total} what="haben geantwortet" />
         {isHost && answered === 0 && (
           <button className="btn ghost" onClick={() => move({ a: 'reshuffle' })}>
-            🔄 Neue Frage ziehen
+            <Ico e="🔄" /> Neue Frage ziehen
           </button>
         )}
         {isHost && answered > 0 && answered < total && (
@@ -106,7 +107,7 @@ export function ImposterView({ view, mini, send }: MiniProps<ImposterMini>) {
   return (
     <>
       <p className="card-text">
-        {mini.caught ? '🎯 Enttarnt!' : '🎭 Durchgekommen!'} {imposter} der Imposter.
+        <IconText text={mini.caught ? '🎯 Enttarnt!' : '🎭 Durchgekommen!'} /> {imposter} der Imposter.
       </p>
       <p className="muted small">Frage der anderen: {mini.question}</p>
       <p className="muted small">Frage des Imposters: {mini.imposterQuestion}</p>

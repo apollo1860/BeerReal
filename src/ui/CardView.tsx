@@ -4,12 +4,13 @@ import type { ActiveCard, ClientAction, GameTimer, PlayerView } from '../game/ty
 import { Shutter } from './Brand';
 import { CardTimer } from './Timers';
 import { useState } from 'react';
+import { Ico } from './Icon';
 
 /** Geheimer Kartenteil: nur die betroffene Person kann ihn lesen (gedrückt halten). */
 function CardSecret({ view, secret }: { view: PlayerView; secret: NonNullable<ActiveCard['secret']> }) {
   const [shown, setShown] = useState(false);
   if (secret.playerId !== view.me) {
-    return <div className="card-secret other">🤫 Nur {playerName(view, secret.playerId)} sieht auf dem Handy, um wen es geht.</div>;
+    return <div className="card-secret other"><Ico e="🤫" /> Nur {playerName(view, secret.playerId)} sieht auf dem Handy, um wen es geht.</div>;
   }
   return (
     <div
@@ -20,7 +21,7 @@ function CardSecret({ view, secret }: { view: PlayerView; secret: NonNullable<Ac
       onPointerCancel={() => setShown(false)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {shown ? <strong>{secret.text}</strong> : <span>🤫 Nur für dich – gedrückt halten zum Lesen</span>}
+      {shown ? <strong>{secret.text}</strong> : <span><Ico e="🤫" /> Nur für dich – gedrückt halten zum Lesen</span>}
     </div>
   );
 }
@@ -46,7 +47,7 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
     <article className="post">
       <section className={`card kind-${card.kind}`}>
         <div className="card-label">
-          {label.icon} {label.title} <span className="muted">#{view.cardsPlayed}</span>
+          <Ico e={label.icon} /> {label.title} <span className="muted">#{view.cardsPlayed}</span>
         </div>
         <p className="card-text">{card.text}</p>
         {card.secret && <CardSecret view={view} secret={card.secret} />}

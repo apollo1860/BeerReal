@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { playerName } from '../../game/engine';
 import type { AbcMini } from '../../game/types';
 import { alarm, useMove, type MiniProps } from './common';
+import { Ico, IconText } from '../Icon';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
@@ -30,17 +31,17 @@ export function AbcView({ view, mini, send, now }: MiniProps<AbcMini>) {
 
   return (
     <>
-      <div className={`abc-timer ${mini.phase === 'result' ? 'rang' : ''}`}>⏱ {formatTime(elapsed)}</div>
+      <div className={`abc-timer ${mini.phase === 'result' ? 'rang' : ''}`}><Ico e="⏱" /> {formatTime(elapsed)}</div>
       <p className="card-text">{mini.category}</p>
       {mini.phase === 'play' ? (
         <>
-          <p className={`mini-turn ${myTurn ? 'mine' : ''}`}>{myTurn ? '👉 Du bist dran!' : `${playerName(view, current)} ist dran`}</p>
+          <p className={`mini-turn ${myTurn ? 'mine' : ''}`}><IconText text={myTurn ? '👉 Du bist dran!' : `${playerName(view, current)} ist dran`} /></p>
           <p className="muted small">
             Nenn etwas zur Kategorie und tippe den Anfangsbuchstaben. Jeder Buchstabe geht nur einmal. Irgendwann klingelt der geheime Wecker – wer dann dran ist, trinkt so viele Schlücke, wie Buchstaben weg sind.
           </p>
         </>
       ) : (
-        <p className="mini-alarm">⏰ Der Wecker klingelt bei {mini.loserId === view.me ? 'dir' : playerName(view, mini.loserId!)}!</p>
+        <p className="mini-alarm"><Ico e="⏰" /> Der Wecker klingelt bei {mini.loserId === view.me ? 'dir' : playerName(view, mini.loserId!)}!</p>
       )}
       <div className="letter-grid">
         {LETTERS.map((l) => (

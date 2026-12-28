@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BOT_NAMES } from '../game/bots';
 import { backend } from '../hooks/useGame';
 import { Logo } from './Brand';
+import { Ico } from './Icon';
 
 interface Props {
   busy: boolean;
@@ -83,7 +84,7 @@ export function Home({ busy, onCreate, onJoin, onTest }: Props) {
       </button>
 
       <details className="panel test-start">
-        <summary>🧪 Testmodus mit Bots</summary>
+        <summary><Ico e="🧪" /> Testmodus mit Bots</summary>
         <p className="muted small">
           Läuft nur auf diesem Handy, ohne Firebase. Die Bots spielen selbstständig mit. Du kannst in die Sicht jedes Spielers wechseln, die Zeit vorspulen und alles Geheime einsehen.
         </p>
@@ -121,10 +122,10 @@ export function Home({ busy, onCreate, onJoin, onTest }: Props) {
 
       {backend.kind === 'local' ? (
         <p className="hint">
-          🧪 Lokaler Testmodus (kein Firebase konfiguriert): Mitspielen geht nur im selben Browser – öffne weitere Tabs und tritt mit dem Code bei.
+          <Ico e="🧪" /> Lokaler Testmodus (kein Firebase konfiguriert): Mitspielen geht nur im selben Browser – öffne weitere Tabs und tritt mit dem Code bei.
         </p>
       ) : (
-        <p className="hint">📱 Alle öffnen diese Seite auf ihrem Handy und treten mit dem Code bei. Der Host sollte die App während des Spiels offen lassen.</p>
+        <p className="hint"><Ico e="📱" /> Alle öffnen diese Seite auf ihrem Handy und treten mit dem Code bei. Der Host sollte die App während des Spiels offen lassen.</p>
       )}
     </div>
   );

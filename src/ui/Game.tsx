@@ -16,6 +16,7 @@ import { Feed } from './Feed';
 import { MyOffer, OpenOffers } from './Offers';
 import { Scoreboard } from './Scoreboard';
 import { CollapsedMission, SecretMissionPanel, useCollapsed } from './SecretMission';
+import { Ico } from './Icon';
 
 interface Props {
   view: PlayerView;
@@ -55,19 +56,19 @@ export function Game({ view, conn, send, onLeave }: Props) {
         <div className="topbar-center">
           <Logo size="sm" />
           <span className="me-line">
-            {me.name} · 🍺 {me.stats.sipsDrunk}
+            {me.name} · <Ico e="🍺" /> {me.stats.sipsDrunk}
           </span>
         </div>
         <div className="topbar-side right">
           <button className="icon-btn" aria-label="Menü" onClick={() => setMenu(!menu)}>
-            ☰
+            <Ico e="☰" />
           </button>
         </div>
       </header>
 
       {conn instanceof BotConnection && <TestPanel conn={conn} view={view} now={now} />}
 
-      {disconnected && <div className="warning">⚠️ Keine Verbindung zum Host – hat der Host die App noch offen?</div>}
+      {disconnected && <div className="warning"><Ico e="⚠️" /> Keine Verbindung zum Host – hat der Host die App noch offen?</div>}
 
       {menu && (
         <section className="panel">
@@ -85,7 +86,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
                       setMenu(false);
                     }}
                   >
-                    {m.icon} {m.name}
+                    <Ico e={m.icon} /> {m.name}
                   </button>
                 ))}
               </div>
@@ -99,10 +100,10 @@ export function Game({ view, conn, send, onLeave }: Props) {
           {isHost && import.meta.env.DEV && (
             <div className="row">
               <button className="btn ghost" onClick={() => send({ type: 'debugSpawn', what: 'mission' })}>
-                🧪 Mission jetzt
+                <Ico e="🧪" /> Mission jetzt
               </button>
               <button className="btn ghost" onClick={() => send({ type: 'debugSpawn', what: 'offer' })}>
-                🧪 Angebot jetzt
+                <Ico e="🧪" /> Angebot jetzt
               </button>
             </div>
           )}
@@ -125,13 +126,13 @@ export function Game({ view, conn, send, onLeave }: Props) {
       {ruleTimers.length > 0
         ? ruleTimers.map((t) => (
             <div key={t.id} className="rule-chip">
-              📜 <span>{t.text.replace(/^Neue Regel[^:]*:\s*/, '')}</span>
+              <Ico e="📜" /> <span>{t.text.replace(/^Neue Regel[^:]*:\s*/, '')}</span>
             </div>
           ))
         : view.rule &&
           !view.timers && (
             <div className="rule-chip">
-              📜 <span>{view.rule.text.replace(/^Neue Regel[^:]*:\s*/, '')}</span>
+              <Ico e="📜" /> <span>{view.rule.text.replace(/^Neue Regel[^:]*:\s*/, '')}</span>
             </div>
           )}
 

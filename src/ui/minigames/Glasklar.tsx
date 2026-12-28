@@ -13,6 +13,7 @@ import { loadGlasklarCategory } from '../../game/minigames/glasklarData';
 import type { GlasklarMini } from '../../game/types';
 import { Countdown } from '../Countdown';
 import { Progress, useMove, type MiniProps } from './common';
+import { Ico } from '../Icon';
 
 function useQuestion(categoryId: string, questionId: string) {
   const [question, setQuestion] = useState<GlasklarQuestion | null>(null);
@@ -45,7 +46,7 @@ export function GlasklarView({ view, mini, send, now }: MiniProps<GlasklarMini>)
     return (
       <>
         <p className="muted small">
-          {cat?.icon} {cat?.name}
+          <Ico e={cat?.icon} /> {cat?.name}
         </p>
         <p className="card-text">{mini.text}</p>
         <ul className="glass-list">
@@ -66,7 +67,7 @@ export function GlasklarView({ view, mini, send, now }: MiniProps<GlasklarMini>)
                     {mini.fills?.[p.id]?.bonus ? ` · +${mini.fills[p.id].bonus} gleiche Antwort` : ''}
                   </span>
                 </span>
-                <strong>{isMiniSip(fill) ? 'Mini-Schluck' : n > 0 ? `🍺 ${sips(n)}` : 'leer'}</strong>
+                <strong>{isMiniSip(fill) ? 'Mini-Schluck' : n > 0 ? <><Ico e="🍺" /> {sips(n)}</> : 'leer'}</strong>
               </li>
             );
           })}
@@ -78,12 +79,12 @@ export function GlasklarView({ view, mini, send, now }: MiniProps<GlasklarMini>)
   return (
     <>
       <p className="muted small">
-        {cat?.icon} {cat?.name}
+        <Ico e={cat?.icon} /> {cat?.name}
       </p>
       <p className="card-text">{mini.text}</p>
       <p className="muted small">Je offensichtlicher deine Antwort, desto voller dein Glas. Gleiche Antworten füllen extra.</p>
       {mine ? (
-        <p className="mini-note">✅ Deine Antwort: {mine.type === 'answer' ? mine.label : 'Nichts passt'}</p>
+        <p className="mini-note"><Ico e="✅" /> Deine Antwort: {mine.type === 'answer' ? mine.label : 'Nichts passt'}</p>
       ) : (
         <>
           <input

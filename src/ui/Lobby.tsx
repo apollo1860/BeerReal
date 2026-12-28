@@ -4,6 +4,7 @@ import type { RoomConnection } from '../net/types';
 import { TestPanel } from './TestPanel';
 import { MIN_PLAYERS, type ClientAction, type MiniKind, type PlayerView, type Tempo } from '../game/types';
 import { MINI_GAMES } from '../game/minigames';
+import { Ico, IconText } from './Icon';
 
 interface Props {
   view: PlayerView;
@@ -35,7 +36,7 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
           <div className="muted">Raumcode</div>
           <div className="room-code">{view.code}</div>
           <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(link)}>
-            🔗 Einladungslink kopieren
+            <Ico e="🔗" /> Einladungslink kopieren
           </button>
         </section>
       )}
@@ -65,7 +66,7 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
               disabled={!isHost}
               onClick={() => send({ type: 'updateSettings', settings: { tempo: t.id } })}
             >
-              {t.label}
+              <IconText text={t.label} />
               <small>{t.hint}</small>
             </button>
           ))}
@@ -88,7 +89,9 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
           return (
             <label key={m.kind} className="toggle mini-toggle">
               <span>
-                {m.icon} {m.name}
+                <span className="mini-name">
+                  <Ico e={m.icon} /> {m.name}
+                </span>
                 <small className="muted">{tooFew ? `ab ${m.minPlayers} Spielern` : m.tagline}</small>
               </span>
               <input type="checkbox" checked={on} disabled={!isHost} onChange={(e) => toggle(e.target.checked)} />
@@ -114,7 +117,7 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
 function Toggle({ label, value, disabled, onChange }: { label: string; value: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="toggle">
-      <span>{label}</span>
+      <span><IconText text={label} /></span>
       <input type="checkbox" checked={value} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );

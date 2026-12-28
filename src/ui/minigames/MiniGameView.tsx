@@ -7,6 +7,7 @@ import { HorsesView } from './Horses';
 import { ImposterView } from './Imposter';
 import { TimelineView } from './Timeline';
 import { ResultList, type MiniProps } from './common';
+import { Ico } from '../Icon';
 
 export function MiniGameView(props: MiniProps) {
   const { view, mini, send } = props;
@@ -15,7 +16,7 @@ export function MiniGameView(props: MiniProps) {
     <article className="post">
       <section className={`card mini mini-${mini.kind}`}>
         <div className="card-label">
-          {info.icon} Mini-Runde · {info.name}
+          <Ico e={info.icon} /> Mini-Runde · {info.name}
         </div>
         <Body {...props} />
         {/* Glasklar und das Pferderennen zeigen die Abrechnung schon selbst */}

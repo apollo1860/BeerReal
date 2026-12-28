@@ -4,6 +4,7 @@ import { timelineCorrect } from '../../game/minigames';
 import type { SongCard, TimelineMini } from '../../game/types';
 import { Progress, useMove, type MiniProps } from './common';
 import { findPreview } from './music';
+import { Ico, IconText } from '../Icon';
 
 const LABEL = { earlier: '⬅️ Früher', later: 'Später ➡️' } as const;
 
@@ -33,14 +34,14 @@ export function TimelineView({ view, mini, send }: MiniProps<TimelineMini>) {
       )}
 
       {isHost && mini.phase === 'guess' && current && current.title && <HostPlayer song={current} />}
-      {!isHost && mini.phase === 'guess' && <p className="muted small">🔊 Die Musik läuft beim Host.</p>}
+      {!isHost && mini.phase === 'guess' && <p className="muted small"><Ico e="🔊" /> Die Musik läuft beim Host.</p>}
 
       {mini.phase === 'guess' && (
         <>
           <div className="row">
             {(['earlier', 'later'] as const).map((g) => (
               <button key={g} className={`btn ${myGuess === g ? 'primary' : ''}`} onClick={() => move({ a: 'guess', guess: g })}>
-                {LABEL[g]}
+                <IconText text={LABEL[g]} />
               </button>
             ))}
           </div>
@@ -56,14 +57,14 @@ export function TimelineView({ view, mini, send }: MiniProps<TimelineMini>) {
       {mini.phase === 'reveal' && correct && (
         <>
           <p className="mini-note">
-            Richtig war: <strong>{LABEL[correct]}</strong>
+            Richtig war: <strong><IconText text={LABEL[correct]} /></strong>
           </p>
           <ul className="mini-list">
             {view.players.map((p) => {
               const g = mini.guesses[p.id];
               return (
                 <li key={p.id}>
-                  {g === correct ? '✅' : '🍺'} {p.id === view.me ? 'Du' : p.name}: {g ? LABEL[g] : 'nicht getippt'}
+                  <Ico e={g === correct ? '✅' : '🍺'} /> {p.id === view.me ? 'Du' : p.name}: {g ? <IconText text={LABEL[g]} /> : 'nicht getippt'}
                 </li>
               );
             })}
@@ -155,13 +156,13 @@ function HostPlayer({ song }: { song: SongCard }) {
     }
   };
 
-  if (state === 'loading') return <p className="muted small">🎵 Lade Musik …</p>;
-  if (state === 'missing') return <p className="muted small">😕 Für dieses Lied gibt es keinen Ausschnitt. Ratet trotzdem – oder löst auf.</p>;
-  if (state === 'offline') return <p className="muted small">📵 Musik konnte nicht geladen werden (Internet?).</p>;
+  if (state === 'loading') return <p className="muted small"><Ico e="🎵" /> Lade Musik …</p>;
+  if (state === 'missing') return <p className="muted small"><Ico e="😕" /> Für dieses Lied gibt es keinen Ausschnitt. Ratet trotzdem – oder löst auf.</p>;
+  if (state === 'offline') return <p className="muted small"><Ico e="📵" /> Musik konnte nicht geladen werden (Internet?).</p>;
   return (
     <>
       <button className="btn primary" onClick={toggle}>
-        {state === 'playing' ? '⏸ Pause' : '▶️ Musik abspielen'}
+        <IconText text={state === 'playing' ? '⏸ Pause' : '▶️ Musik abspielen'} />
       </button>
       <p className="muted small">Die Musik läuft auf deinem Handy – mach laut!</p>
     </>

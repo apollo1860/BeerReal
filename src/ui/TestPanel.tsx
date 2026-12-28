@@ -6,6 +6,7 @@ import { MINI_GAMES } from '../game/minigames';
 import type { GameState, PlayerView } from '../game/types';
 import type { BotConnection, BotSpeed } from '../net/bots';
 import { formatRemaining } from './Countdown';
+import { Ico, IconText } from './Icon';
 
 const SPEEDS: { id: BotSpeed; label: string }[] = [
   { id: 'slow', label: '🐢 Langsam' },
@@ -22,7 +23,7 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
   return (
     <section className="panel test-panel">
       <button className="test-head" onClick={() => setOpen(!open)}>
-        <span>🧪 Testmodus</span>
+        <span><Ico e="🧪" /> Testmodus</span>
         <span className="muted small">
           als {view.me === conn.me ? 'du selbst' : playerName(s, view.me)}
           {conn.autopilot ? ' · Autopilot' : ''} {open ? '▴' : '▾'}
@@ -35,7 +36,7 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
             <div className="chips">
               {s.players.map((p) => (
                 <button key={p.id} className={`chip ${view.me === p.id ? 'active' : ''}`} onClick={() => conn.control(p.id)}>
-                  {p.id === conn.me ? '👤' : '🤖'} {p.name}
+                  <Ico e={p.id === conn.me ? '👤' : '🤖'} /> {p.name}
                 </button>
               ))}
             </div>
@@ -49,7 +50,7 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
                 .filter((p) => conn.isBot(p.id))
                 .map((p) => (
                   <button key={p.id} className="chip" onClick={() => conn.removeBot(p.id)}>
-                    ✕ {p.name}
+                    <Ico e="✕" /> {p.name}
                   </button>
                 ))}
             </div>
@@ -59,11 +60,11 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
             <div className="chips">
               {SPEEDS.map((sp) => (
                 <button key={sp.id} className={`chip ${conn.speed === sp.id ? 'active' : ''}`} onClick={() => conn.setSpeed(sp.id)}>
-                  {sp.label}
+                  <IconText text={sp.label} />
                 </button>
               ))}
               <button className={`chip ${conn.autopilot ? 'active' : ''}`} onClick={() => conn.setAutopilot(!conn.autopilot)}>
-                🤖 Autopilot {conn.autopilot ? 'an' : 'aus'}
+                <Ico e="🤖" /> Autopilot {conn.autopilot ? 'an' : 'aus'}
               </button>
             </div>
           </div>
@@ -78,7 +79,7 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
                     ['+5 Min', 300_000],
                   ].map(([label, ms]) => (
                     <button key={label} className="chip" onClick={() => conn.warp(ms as number)}>
-                      ⏩ {label}
+                      <Ico e="⏩" /> {label}
                     </button>
                   ))}
                 </div>
@@ -87,10 +88,10 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
                 <span className="muted small">Auslösen</span>
                 <div className="chips">
                   <button className="chip" onClick={() => conn.actAs(conn.me, { type: 'debugSpawn', what: 'mission' })}>
-                    🤫 Mission
+                    <Ico e="🤫" /> Mission
                   </button>
                   <button className="chip" onClick={() => conn.actAs(conn.me, { type: 'debugSpawn', what: 'offer' })}>
-                    📣 Angebot
+                    <Ico e="📣" /> Angebot
                   </button>
                   {MINI_GAMES.filter((m) => s.players.length >= m.minPlayers).map((m) => (
                     <button
@@ -100,7 +101,7 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
                       aria-label={`Mini-Runde ${m.name}`}
                       onClick={() => conn.actAs(conn.me, { type: 'startMini', kind: m.kind })}
                     >
-                      {m.icon}
+                      <Ico e={m.icon} />
                     </button>
                   ))}
                 </div>
@@ -123,37 +124,37 @@ function Secrets({ s, now }: { s: GameState; now: number }) {
 
   return (
     <details className="test-secrets">
-      <summary>👁️ Alles sehen (auch Geheimes)</summary>
+      <summary><Ico e="👁️" /> Alles sehen (auch Geheimes)</summary>
       <ul>
         {missions.map((mi) => (
           <li key={mi.id}>
-            🤫 <strong>{playerName(s, mi.playerId)}</strong>: „{mi.text}“ – seit {formatRemaining(now - mi.issuedAt)}, +{mi.reward} / −{mi.penalty}
+            <Ico e="🤫" /> <strong>{playerName(s, mi.playerId)}</strong>: „{mi.text}“ – seit {formatRemaining(now - mi.issuedAt)}, +{mi.reward} / −{mi.penalty}
           </li>
         ))}
         {offers.map((o) => (
           <li key={o.id}>
-            📣 <strong>{playerName(s, o.playerId)}</strong> ({o.status === 'pending' ? `Runde ${o.round}` : 'angenommen'}): „{o.text}“ – {sips(o.reward)},
+            <Ico e="📣" /> <strong>{playerName(s, o.playerId)}</strong> ({o.status === 'pending' ? `Runde ${o.round}` : 'angenommen'}): „{o.text}“ – {sips(o.reward)},
             noch {o.escalationsLeft}× erhöhbar
-            {o.status === 'pending' && (paused ? ', ⏸ pausiert' : `, ${formatRemaining(o.respondBy - now)}`)}
+            {o.status === 'pending' && (paused ? <>, <Ico e="⏸" /> pausiert</> : `, ${formatRemaining(o.respondBy - now)}`)}
           </li>
         ))}
         {s.distributions.map((d) => (
           <li key={d.id}>
-            🍺 <strong>{playerName(s, d.playerId)}</strong> muss {sips(d.sips)} verteilen
+            <Ico e="🍺" /> <strong>{playerName(s, d.playerId)}</strong> muss {sips(d.sips)} verteilen
           </li>
         ))}
         {m && !m.result && m.kind === 'imposter' && (
           <li>
-            🕵️ Imposter: <strong>{playerName(s, m.imposterId)}</strong> – „{m.imposterQuestion}“
+            <Ico e="🕵️" /> Imposter: <strong>{playerName(s, m.imposterId)}</strong> – „{m.imposterQuestion}“
           </li>
         )}
-        {m && !m.result && m.kind === 'abc' && <li>⏰ Wecker klingelt in {formatRemaining(m.endsAt - now)}</li>}
+        {m && !m.result && m.kind === 'abc' && <li><Ico e="⏰" /> Wecker klingelt in {formatRemaining(m.endsAt - now)}</li>}
         {m && !m.result && m.kind === 'timeline' && (
           <li>
-            🎵 Läuft: {m.songs[m.index].title} – {m.songs[m.index].artist} ({m.songs[m.index].year})
+            <Ico e="🎵" /> Läuft: {m.songs[m.index].title} – {m.songs[m.index].artist} ({m.songs[m.index].year})
           </li>
         )}
-        {m && !m.result && m.kind === 'horses' && <li>🏇 Gewinnt: {raceWinner(s)}</li>}
+        {m && !m.result && m.kind === 'horses' && <li><Ico e="🏇" /> Gewinnt: {raceWinner(s)}</li>}
         <li className="muted">
           Nächste Mission {s.nextMissionAt ? `in ${formatRemaining(s.nextMissionAt - now)}` : '–'} ({missionsLeft(s)} von{' '}
           {missionGroupCount(s.settings.spicy)} noch übrig) · nächstes Angebot{' '}

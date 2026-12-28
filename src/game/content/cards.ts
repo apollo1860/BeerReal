@@ -151,5 +151,4 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('duel', '{p1} gegen {p2}: Daumencatchen! Verlierer trinkt {n}.', { sips: [2, 3] }),
   c('duel', '{p1} gegen {p2}: Wer die Geburtstage von mehr Leuten hier kennt, gewinnt. Verlierer trinkt {n}.', { sips: [2, 3] }),
   c('duel', '{p1} gegen {p2}: Armdrücken. Verlierer trinkt {n}.', { sips: [2, 3] }),
-  c('duel', '{p1} gegen {p2}: Wer länger auf einem Bein stehen kann. Verlierer trinkt {n}.', { sips: [2, 3] }),
 ];

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { playerName, sips } from '../game/engine';
 import type { Announcement, PlayerView } from '../game/types';
+import { Ico } from './Icon';
 
 /**
  * Zeigt neue Einblendungen (Mission geschafft, Schlücke verteilt …) groß für
@@ -56,7 +57,7 @@ export function Announcements({ view, autoCloseMs }: { view: PlayerView; autoClo
   return (
     <div className="sheet-backdrop announce-backdrop" onClick={() => markSeen(current.id)}>
       <section className={`announce ${entries.length > 0 ? 'with-sips' : ''}`} key={current.id} onClick={(e) => e.stopPropagation()}>
-        <div className="announce-icon">{current.icon}</div>
+        <div className="announce-icon"><Ico e={current.icon} /></div>
         <h2>{current.title}</h2>
         {current.text && <p className="announce-text">{current.text}</p>}
         {entries.length > 0 && (
@@ -69,7 +70,7 @@ export function Announcements({ view, autoCloseMs }: { view: PlayerView; autoClo
             ))}
           </ul>
         )}
-        {mine ? <p className="announce-mine">Prost! Du trinkst {sips(mine)} 🍻</p> : null}
+        {mine ? <p className="announce-mine">Prost! Du trinkst {sips(mine)} <Ico e="🍻" /></p> : null}
         <button className="btn primary big" onClick={() => markSeen(current.id)}>
           OK
         </button>

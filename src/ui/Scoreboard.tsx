@@ -1,4 +1,5 @@
 import type { Player, PlayerStats, PlayerView } from '../game/types';
+import { Ico, IconText } from './Icon';
 
 const AWARDS: { stat: keyof PlayerStats; title: string }[] = [
   { stat: 'sipsDrunk', title: '🍺 Schluckspecht' },
@@ -21,9 +22,9 @@ export function Scoreboard({ view }: { view: PlayerView }) {
         <thead>
           <tr>
             <th>Spieler</th>
-            <th title="getrunken">🍺</th>
-            <th title="verteilt">🎁</th>
-            <th title="Missionen geschafft / gescheitert">🕵️</th>
+            <th title="getrunken"><Ico e="🍺" /></th>
+            <th title="verteilt"><Ico e="🎁" /></th>
+            <th title="Missionen geschafft / gescheitert"><Ico e="🕵️" /></th>
           </tr>
         </thead>
         <tbody>
@@ -45,7 +46,7 @@ export function Scoreboard({ view }: { view: PlayerView }) {
             const p = leader(view.players, stat);
             return p ? (
               <li key={stat}>
-                {title}: <strong>{p.name}</strong> ({p.stats[stat]})
+                <IconText text={title} />: <strong>{p.name}</strong> ({p.stats[stat]})
               </li>
             ) : null;
           })}

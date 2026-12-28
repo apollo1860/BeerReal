@@ -3,6 +3,7 @@ import { playerName, sips } from '../../game/engine';
 import { HORSE_BETS, LANE_COLORS, LANE_TEXT, MAX_STAKE, betLabel, betWon, buildRace, possibleGain } from '../../game/minigames/horses';
 import type { HorseBetType, HorsesMini } from '../../game/types';
 import { Progress, useMove, type MiniProps } from './common';
+import { Ico } from '../Icon';
 
 const fmtOdd = (n: number) => n.toFixed(2).replace('.', ',');
 
@@ -22,7 +23,7 @@ function Betting({ view, mini, send }: MiniProps<HorsesMini>) {
 
   return (
     <>
-      <p className="card-text">🏇 {mini.race}</p>
+      <p className="card-text"><Ico e="🏇" /> {mini.race}</p>
       <p className="muted small">
         Tippe auf eine Quote. Gewinnt deine Wette, verteilst du Einsatz × Quote (max. 20). Verlierst du, trinkst du deinen Einsatz.
       </p>
@@ -78,7 +79,7 @@ function Betting({ view, mini, send }: MiniProps<HorsesMini>) {
       </button>
       {myBet && (
         <p className="mini-note">
-          ✅ {betLabel(mini.horses, myBet.pick)} mit {sips(myBet.stake)}
+          <Ico e="✅" /> {betLabel(mini.horses, myBet.pick)} mit {sips(myBet.stake)}
         </p>
       )}
       <Progress done={placed} total={view.players.length} what="haben gewettet" />
@@ -115,7 +116,7 @@ function Race({ view, mini, offset }: MiniProps<HorsesMini>) {
 
   return (
     <>
-      <p className="card-text">🏇 {mini.race}</p>
+      <p className="card-text"><Ico e="🏇" /> {mini.race}</p>
       <div className="track">
         {mini.horses.map((h, i) => {
           const x = Math.max(0, Math.min(1.06, plan.pos(i, Math.max(0, t))));
@@ -125,7 +126,7 @@ function Race({ view, mini, offset }: MiniProps<HorsesMini>) {
                 <span className="lane-chip" style={{ background: LANE_COLORS[i], color: LANE_TEXT[i] }}>
                   {i + 1}
                 </span>
-                🏇
+                <Ico e="🏇" />
               </span>
             </div>
           );
@@ -144,7 +145,7 @@ function Race({ view, mini, offset }: MiniProps<HorsesMini>) {
             const won = betWon(bet.pick, mini.order ?? plan.order);
             return (
               <li key={pid}>
-                {won ? '🤑' : '🍺'} {pid === view.me ? 'Du' : playerName(view, pid)}: {betLabel(mini.horses, bet.pick)} ({sips(bet.stake)}) –{' '}
+                <Ico e={won ? '🤑' : '🍺'} /> {pid === view.me ? 'Du' : playerName(view, pid)}: {betLabel(mini.horses, bet.pick)} ({sips(bet.stake)}) –{' '}
                 {won ? `verteilt ${sips(possibleGain(mini.odds, bet))}` : `trinkt ${sips(bet.stake)}`}
               </li>
             );

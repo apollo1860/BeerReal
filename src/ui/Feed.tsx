@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PlayerView } from '../game/types';
+import { Ico } from './Icon';
 
 const OPEN_KEY = 'beerreal:feed-open';
 
@@ -27,7 +28,7 @@ export function Feed({ view }: { view: PlayerView }) {
         <span className="feed-title">Was passiert ist</span>
         {!open && (
           <span className="feed-latest">
-            {latest.icon} {latest.text}
+            <Ico e={latest.icon} /> {latest.text}
           </span>
         )}
         <span className="feed-chevron">{open ? '▴' : '▾'}</span>
@@ -36,7 +37,7 @@ export function Feed({ view }: { view: PlayerView }) {
         <ul className="feed">
           {view.feed.slice(0, 15).map((f) => (
             <li key={f.id}>
-              <span className="feed-icon">{f.icon}</span>
+              <span className="feed-icon"><Ico e={f.icon} /></span>
               <span>{f.text}</span>
               <time>{time(f.at)}</time>
             </li>

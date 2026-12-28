@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClientAction, GameTimer, PlayerView } from '../game/types';
+import { Ico } from './Icon';
 
 const HINT_KEY = 'beerreal:timer-hint';
 
@@ -66,12 +67,12 @@ export function TimerRing({
       </svg>
       <div className="timer-center">
         {done ? (
-          <strong>{size > 80 ? 'Zeit um!' : '⏰'}</strong>
+          <strong>{size > 80 ? 'Zeit um!' : <Ico e="⏰" />}</strong>
         ) : started ? (
           <strong>{formatLeft(left)}</strong>
         ) : (
           <>
-            <strong>▶</strong>
+            <strong><Ico e="▶" /></strong>
             {size > 80 && <span>{durationLabel(timer.durationMs)}</span>}
           </>
         )}
@@ -154,12 +155,12 @@ export function CardTimer({
         <span className="timer-label">{timer.label}</span>
         <span className="muted small">{timer.endsAt === null ? 'Antippen zum Starten' : 'Läuft für alle'}</span>
         <button className="btn ghost small" onClick={() => { closeHint(); onDock(); }}>
-          ↗ Rausziehen
+          <Ico e="↗" /> Rausziehen
         </button>
       </div>
       {hint && (
         <div className="timer-hint" onClick={closeHint}>
-          💡 Zieh den Timer aus der Karte – er läuft oben weiter, auch wenn schon die nächste Karte dran ist. <u>Verstanden</u>
+          <Ico e="💡" /> Zieh den Timer aus der Karte – er läuft oben weiter, auch wenn schon die nächste Karte dran ist. <u>Verstanden</u>
         </div>
       )}
     </div>

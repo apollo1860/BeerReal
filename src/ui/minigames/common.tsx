@@ -1,5 +1,6 @@
 import { playerName, sips } from '../../game/engine';
 import type { ClientAction, MiniGame, MiniMove, MiniResult, PlayerView } from '../../game/types';
+import { Ico } from '../Icon';
 
 export interface MiniProps<M extends MiniGame = MiniGame> {
   view: PlayerView;
@@ -32,7 +33,7 @@ export function ResultList({ view, result }: { view: PlayerView; result: MiniRes
       {drinkers.map(([id, n]) => (
         <li key={`d${id}`} className={id === view.me ? 'me' : ''}>
           <span>{id === view.me ? 'Du' : playerName(view, id)}</span>
-          <strong>🍺 {sips(n)}</strong>
+          <strong><Ico e="🍺" /> {sips(n)}</strong>
         </li>
       ))}
       {givers.map(([id, n]) => (

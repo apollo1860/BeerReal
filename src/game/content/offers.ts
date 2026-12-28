@@ -30,7 +30,7 @@ export const OFFER_TEMPLATES: OfferTemplate[] = [
   o('Iss einen Löffel von etwas, das die Gruppe aussucht.', [2, 3]),
   o('Kommentiere unter dem neuesten Post deines Schwarms ein Emoji, das die Gruppe aussucht.', [2, 4], { spicy: true }),
   o('Lass {t} eine WhatsApp-Statusmeldung für dich schreiben.', [2, 3]),
-  o('Trink einen Shot, den die Gruppe mixt.', [2, 4]),
+  o('Trink eine kleine Mische (0,25 l), die die Gruppe mixt.', [2, 4]),
   o('Lies deine letzten 3 Google-Suchen laut vor.', [1, 3]),
   o('Gib {t} dein Handy für 1 Minute – entsperrt.', [3, 4]),
 ];

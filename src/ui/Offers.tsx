@@ -2,9 +2,10 @@ import { playerName, sips } from '../game/engine';
 import type { ClientAction, Offer, PlayerView } from '../game/types';
 import { Notification } from './Brand';
 import { Countdown } from './Countdown';
+import { Ico } from './Icon';
 
 function Timer({ offer, now, paused, full }: { offer: Offer; now: number; paused: boolean; full?: boolean }) {
-  if (paused) return <span className="countdown">⏸ pausiert</span>;
+  if (paused) return <span className="countdown"><Ico e="⏸" /> pausiert</span>;
   return <Countdown until={offer.respondBy} now={now} total={full ? offer.respondBy - offer.issuedAt : undefined} />;
 }
 
@@ -12,7 +13,7 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
   if (offer.status === 'pending') {
     return (
       <section className="panel offer mine">
-        <div className="kind-badge offer-badge">📣 Öffentlich · alle sehen das</div>
+        <div className="kind-badge offer-badge"><Ico e="📣" /> Öffentlich · alle sehen das</div>
         <Notification
           title={offer.round > 1 ? `📈 Erhöhtes Angebot für dich (Runde ${offer.round})` : '📣 Neues Angebot für dich'}
           right={<Timer offer={offer} now={now} paused={paused} full />}
@@ -33,18 +34,18 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
 
   return (
     <section className="panel offer mine">
-      <div className="kind-badge offer-badge">📣 Öffentlich · alle sehen das</div>
+      <div className="kind-badge offer-badge"><Ico e="📣" /> Öffentlich · alle sehen das</div>
       <div className="offer-head">
-        <span>🤝 Angenommen – jetzt durchziehen!</span>
+        <span><Ico e="🤝" /> Angenommen – jetzt durchziehen!</span>
       </div>
       <p className="offer-text">{offer.text}</p>
       <p className="reward">Danach darfst du {sips(offer.reward)} verteilen. Kneifen = {sips(offer.reward)} selbst trinken.</p>
       <div className="row">
         <button className="btn primary" onClick={() => send({ type: 'completeOffer', offerId: offer.id, done: true })}>
-          ✅ Erledigt
+          <Ico e="✅" /> Erledigt
         </button>
         <button className="btn ghost" onClick={() => send({ type: 'completeOffer', offerId: offer.id, done: false })}>
-          🐔 Gekniffen
+          <Ico e="🐔" /> Gekniffen
         </button>
       </div>
     </section>
@@ -57,7 +58,7 @@ export function OpenOffers({ view, now, paused }: { view: PlayerView; now: numbe
   if (open.length === 0) return null;
   return (
     <section className="panel offers-open">
-      <h3>📣 Offene Angebote</h3>
+      <h3><Ico e="📣" /> Offene Angebote</h3>
       <ul className="offer-list">
         {open.map((o) => (
           <li key={o.id}>

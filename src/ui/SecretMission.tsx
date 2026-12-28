@@ -3,6 +3,7 @@ import { sips } from '../game/engine';
 import type { ClientAction, SecretMission } from '../game/types';
 import { Notification } from './Brand';
 import { formatRemaining } from './Countdown';
+import { Ico } from './Icon';
 
 interface Props {
   mission: SecretMission;
@@ -24,7 +25,7 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
 
   return (
     <section className="panel secret">
-      <div className="kind-badge secret-badge">🤫 Geheim · nur du</div>
+      <div className="kind-badge secret-badge"><Ico e="🤫" /> Geheim · nur du</div>
       <div className="secret-head">
         <Notification title="⚠️ Zeit für BeerReal. ⚠️" right={<span className="muted small">seit {formatRemaining(now - mission.issuedAt)}</span>}>
           <div className="muted small">Nur für dich. Kein Zeitlimit – lass dich nicht erwischen.</div>
@@ -44,9 +45,8 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
       >
         {revealed ? (
           <>
-            <strong>🤫 Geheime Mission</strong>
+            <strong><Ico e="🤫" /> Geheime Mission</strong>
             <p>{mission.text}</p>
-            {mission.proof && <p className="muted">Beweis: {mission.proof}</p>}
             <p className="muted">
               Geschafft: {sips(mission.reward)} verteilen · Aufgeben oder erwischt: {sips(mission.penalty)} trinken
             </p>
@@ -59,10 +59,10 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
       {confirming === null ? (
         <div className="row">
           <button className="btn" onClick={() => setConfirming(true)}>
-            ✅ Geschafft
+            <Ico e="✅" /> Geschafft
           </button>
           <button className="btn ghost" onClick={() => setConfirming(false)}>
-            🏳️ Aufgeben
+            <Ico e="🏳️" /> Aufgeben
           </button>
         </div>
       ) : (
@@ -89,7 +89,7 @@ export function SecretMissionPanel({ mission, now, send, onCollapse }: Props) {
 export function CollapsedMission({ mission, now, onExpand }: { mission: SecretMission; now: number; onExpand: () => void }) {
   return (
     <button className="collapsed-mission" aria-label="Nachricht aufklappen" onClick={onExpand}>
-      <span>📩 Deine Nachricht</span>
+      <span><Ico e="📩" /> Deine Nachricht</span>
       <span className="collapsed-time">seit {formatRemaining(now - mission.issuedAt)}</span>
       <span className="muted">▾</span>
     </button>

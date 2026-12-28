@@ -1608,3 +1608,61 @@ input:not([type='checkbox']):focus {
 .bot-names input {
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------- Eigene Icons */
+
+.icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.icon-dot {
+  fill: currentColor;
+}
+
+.feed-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.notif-icon .icon {
+  width: 22px;
+  height: 22px;
+  color: #ffd60a;
+}
+
+.announce-icon,
+.distribute-icon {
+  color: #ffd60a;
+}
+
+.announce-icon .icon,
+.distribute-icon .icon {
+  width: 56px;
+  height: 56px;
+  stroke-width: 1.6;
+}
+
+.secret-badge .icon,
+.offer-badge .icon {
+  stroke-width: 2.6;
+}
+
+.card-label .icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.mini-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
