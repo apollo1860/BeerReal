@@ -1893,3 +1893,37 @@ input:not([type='checkbox']):focus {
 .exit-sheet .distribute-icon {
   align-self: center;
 }
+
+.effect-chip {
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+}
+
+.notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-weight: 700;
+  color: #000;
+  background: #ffd60a;
+  animation: notice-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1), notice-pulse 1.2s ease-in-out 0.5s 3;
+}
+
+.notice-banner .icon {
+  font-size: 1.2rem;
+  flex: none;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+@keyframes notice-pulse {
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 214, 10, 0.35);
+  }
+}

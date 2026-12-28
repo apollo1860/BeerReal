@@ -44,6 +44,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
   const closeMissionToast = useCallback(() => setToastClosedFor(mission?.id ?? null), [mission?.id]);
   const openMission = () => {
     setMissionCollapsed(false);
+    markMissionSeen();
     closeMissionToast();
     window.setTimeout(() => document.getElementById('secret-mission')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   };
@@ -129,7 +130,13 @@ export function Game({ view, conn, send, onLeave }: Props) {
 
       {/* Immer da – auch ohne Mission, damit ein Blick aufs Handy nichts verrät */}
       {!view.settings.missionsEnabled && !mission ? null : missionCollapsed ? (
-        <CollapsedMission isNew={missionIsNew} onExpand={() => setMissionCollapsed(false)} />
+        <CollapsedMission
+          isNew={missionIsNew}
+          onExpand={() => {
+            setMissionCollapsed(false);
+            markMissionSeen();
+          }}
+        />
       ) : (
         <SecretMissionPanel
           key={mission?.id ?? 'none'}
@@ -160,6 +167,17 @@ export function Game({ view, conn, send, onLeave }: Props) {
               <Ico e="📜" /> <span>{view.rule.text.replace(/^Neue Regel[^:]*:\s*/, '')}</span>
             </div>
           )}
+
+      {(view.effects ?? []).filter((e) => e.cardId !== view.card?.id).map((e) => (
+        <div key={e.id} className="rule-chip effect-chip">
+          <Ico e="⏳" /> <span>{e.label} · {e.end === 'nextRule' ? 'bis zur nächsten Regel' : 'bis zur nächsten Karte'}</span>
+        </div>
+      ))}
+      {(view.notices ?? []).map((n) => (
+        <div key={n.id} className="notice-banner" role="status">
+          <Ico e={n.icon} /> <span>{n.text}</span>
+        </div>
+      ))}
 
       {view.mini ? (
         <MiniGameView view={view} mini={view.mini} send={send} now={now} offset={conn.clockOffset()} />

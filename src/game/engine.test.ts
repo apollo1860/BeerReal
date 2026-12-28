@@ -467,3 +467,34 @@ describe('Timer anhalten', () => {
     expect(g.state.timers!.some((t) => t.id === id)).toBe(false);
   });
 });
+
+describe('Effekte über die Karte hinaus', () => {
+  it('Trinkbuddy läuft bis zur nächsten Regel und meldet dann „vorbei“', () => {
+    const g = setup(3);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
+    g.act({ type: 'start', by: 'p1' });
+    const next = () => g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card?.id ?? null });
+    for (let i = 0; i < 2000 && !g.state.card!.text.includes('Trinkbuddy aus'); i++) next();
+    expect(g.state.card!.text).toContain('Trinkbuddy aus');
+    const p1 = g.state.card!.text.split(' sucht')[0];
+    expect(publicView(g.state).effects).toEqual([expect.objectContaining({ end: 'nextRule', label: `Trinkbuddy von ${p1}` })]);
+    next();
+    while (g.state.card!.kind !== 'rule') {
+      expect(g.state.effects!.some((e) => e.label === `Trinkbuddy von ${p1}`)).toBe(true);
+      next();
+    }
+    expect(g.state.effects!.some((e) => e.label === `Trinkbuddy von ${p1}`)).toBe(false);
+    expect(g.state.notices!.map((n) => n.text)).toContain(`Neue Regel – der Trinkbuddy von ${p1} ist wieder frei.`);
+    next();
+    expect(g.state.notices!.some((n) => n.text.includes(`Trinkbuddy von ${p1}`))).toBe(false);
+  });
+
+  it('Regel-Timer, der abläuft, meldet „Regel vorbei“', () => {
+    const g = setup(3);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
+    g.act({ type: 'start', by: 'p1' });
+    for (let i = 0; i < 500 && g.state.card!.kind !== 'rule'; i++) g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card!.id });
+    g.advance(11 * 60_000);
+    expect(g.state.notices!.some((n) => n.text.startsWith('Regel vorbei:'))).toBe(true);
+  });
+});

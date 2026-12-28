@@ -395,7 +395,9 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
     for (const t of s.timers ?? []) {
       if (t.endsAt === null || t.pausedLeft != null || t.endsAt + TIMER_GRACE_MS > now) continue;
       if (t.kind === 'rule') {
-        addFeed(s, ctx, '📜', `Regel vorbei: ${t.text.replace(/^Neue Regel[^:]*:\s*/, '')}`);
+        const ruleText = t.text.replace(/^Neue Regel[^:]*:\s*/, '');
+        addFeed(s, ctx, '📜', `Regel vorbei: ${ruleText}`);
+        (s.notices ??= []).push({ id: nextId(s, 'n'), icon: '🔔', text: `Regel vorbei: ${ruleText}` });
         if (s.rule?.text === t.text) s.rule = null;
       }
     }
@@ -578,6 +580,24 @@ export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
     card.votes = {};
     card.sips = n || 2;
   }
+  // Was mit dieser Karte endet („bis zur nächsten Karte/Regel“) → Hinweis
+  s.notices = [];
+  const ending = (s.effects ?? []).filter((e) => e.end === 'nextCard' || (e.end === 'nextRule' && card.kind === 'rule'));
+  for (const e of ending) {
+    s.notices.push({ id: nextId(s, 'n'), icon: '🔔', text: e.endText });
+    addFeed(s, ctx, '🔔', e.endText);
+  }
+  s.effects = (s.effects ?? []).filter((e) => !ending.includes(e));
+  if (template.until) {
+    s.effects.push({
+      id: nextId(s, 'e'),
+      cardId: card.id,
+      end: template.until.end,
+      label: fill(template.until.label, false),
+      endText: fill(template.until.text, false),
+    });
+  }
+
   addCardTimer(s, ctx, card, template);
   if (card.kind === 'rule') s.rule = { text: card.text, setAt: ctx.now };
   if (template.distribute && card.playerIds[0]) {

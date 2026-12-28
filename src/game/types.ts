@@ -47,6 +47,11 @@ export interface CardTemplate {
    * seconds fehlt bei Regeln: Die laufen zufällig 3–10 Minuten.
    */
   timer?: { label: string; seconds?: number };
+  /**
+   * Gilt über die Karte hinaus – das Spiel merkt sich das und meldet, wenn es
+   * vorbei ist. text = was am Ende gemeldet wird (mit {p1} …).
+   */
+  until?: { end: 'nextRule' | 'nextCard'; label: string; text: string };
   /** Geheimer Zusatz, den nur {p1} auf dem eigenen Handy sieht (z. B. wen man nachmachen soll) */
   secret?: string;
 }
@@ -341,6 +346,10 @@ export interface GameState {
   settings: Settings;
   card: ActiveCard | null;
   cardsPlayed: number;
+  /** Laufende Effekte von Karten („bis zur nächsten Regel“ …) */
+  effects?: CardEffect[];
+  /** „Vorbei“-Hinweise – stehen bis zur nächsten Karte über der Karte */
+  notices?: GameNotice[];
   /** Zuletzt gezeigte Karten (für den Zurückpfeil) – nur beim Host, nicht im öffentlichen Zustand */
   cardBack?: ActiveCard[];
   /** Karten, von denen man zurückgegangen ist – „Nächste Karte“ zeigt erst diese wieder */
@@ -408,3 +417,19 @@ export interface EngineContext {
 }
 
 export class GameError extends Error {}
+
+export interface CardEffect {
+  id: string;
+  cardId: string;
+  end: 'nextRule' | 'nextCard';
+  /** Kurz, für den Chip während es läuft, z. B. „Vitus' Trinkbuddy“ */
+  label: string;
+  /** Meldung, wenn es vorbei ist */
+  endText: string;
+}
+
+export interface GameNotice {
+  id: string;
+  icon: string;
+  text: string;
+}
