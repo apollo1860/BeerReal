@@ -63,6 +63,8 @@ export interface GameTimer {
   durationMs: number;
   /** null = noch nicht gestartet (Aufgaben startet man per Antippen) */
   endsAt: number | null;
+  /** Angehalten: so viele ms waren noch übrig (endsAt gilt dann nicht) */
+  pausedLeft?: number | null;
 }
 
 export interface VoteResult {
@@ -383,6 +385,8 @@ export type ClientAction =
   | { type: 'vote'; cardId: string; targetId: PlayerId }
   | { type: 'revealVotes'; cardId: string }
   | { type: 'startTimer'; timerId: string }
+  /** Antippen: starten, anhalten oder weiterlaufen lassen */
+  | { type: 'toggleTimer'; timerId: string }
   | { type: 'resolveMission'; missionId: string; success: boolean }
   | { type: 'respondOffer'; offerId: string; accept: boolean }
   | { type: 'completeOffer'; offerId: string; done: boolean }

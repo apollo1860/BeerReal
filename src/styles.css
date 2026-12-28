@@ -1704,3 +1704,21 @@ input:not([type='checkbox']):focus {
 .back-wrap:has(.back-btn:disabled) .shutter-label {
   opacity: 0.25;
 }
+
+.timer-ring.paused .timer-bar {
+  stroke: var(--muted);
+}
+
+.timer-ring.paused {
+  cursor: pointer;
+}
+
+.timer-paused {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.timer-ring:not(.idle):not(.done) {
+  cursor: pointer;
+}

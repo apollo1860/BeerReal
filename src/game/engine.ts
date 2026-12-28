@@ -164,6 +164,22 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       return s;
     }
 
+    case 'toggleTimer': {
+      const timer = (s.timers ?? []).find((t) => t.id === action.timerId);
+      if (!timer) throw new GameError('Diesen Timer gibt es nicht mehr.');
+      if (timer.endsAt === null) {
+        timer.endsAt = ctx.now + timer.durationMs;
+      } else if (timer.pausedLeft != null) {
+        timer.endsAt = ctx.now + timer.pausedLeft;
+        timer.pausedLeft = null;
+      } else if (timer.endsAt > ctx.now) {
+        timer.pausedLeft = timer.endsAt - ctx.now;
+      } else {
+        return state; // schon abgelaufen
+      }
+      return s;
+    }
+
     case 'startMini':
       requireHost(s, by);
       requirePlaying(s);
@@ -354,7 +370,7 @@ function addCardTimer(s: GameState, ctx: EngineContext, card: ActiveCard, templa
 }
 
 export function timersDue(state: GameState, now: number): boolean {
-  return (state.timers ?? []).some((t) => t.endsAt !== null && t.endsAt + TIMER_GRACE_MS <= now);
+  return (state.timers ?? []).some((t) => t.endsAt !== null && t.pausedLeft == null && t.endsAt + TIMER_GRACE_MS <= now);
 }
 
 export function tick(state: GameState, ctx: EngineContext): GameState {
@@ -373,13 +389,13 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
 
   if (timersDue(s, now)) {
     for (const t of s.timers ?? []) {
-      if (t.endsAt === null || t.endsAt + TIMER_GRACE_MS > now) continue;
+      if (t.endsAt === null || t.pausedLeft != null || t.endsAt + TIMER_GRACE_MS > now) continue;
       if (t.kind === 'rule') {
         addFeed(s, ctx, '📜', `Regel vorbei: ${t.text.replace(/^Neue Regel[^:]*:\s*/, '')}`);
         if (s.rule?.text === t.text) s.rule = null;
       }
     }
-    s.timers = (s.timers ?? []).filter((t) => t.endsAt === null || t.endsAt + TIMER_GRACE_MS > now);
+    s.timers = (s.timers ?? []).filter((t) => t.endsAt === null || t.pausedLeft != null || t.endsAt + TIMER_GRACE_MS > now);
   }
 
   for (const mission of s.missions) {

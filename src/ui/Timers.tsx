@@ -20,16 +20,18 @@ export function TimerRing({
   timer,
   now,
   size,
-  onStart,
+  onToggle,
 }: {
   timer: GameTimer;
   now: number;
   size: number;
-  onStart?: () => void;
+  /** Antippen: starten / anhalten / weiter */
+  onToggle?: () => void;
 }) {
   const started = timer.endsAt !== null;
-  const left = started ? timer.endsAt! - now : timer.durationMs;
-  const done = started && left <= 0;
+  const paused = started && timer.pausedLeft != null;
+  const left = !started ? timer.durationMs : paused ? timer.pausedLeft! : timer.endsAt! - now;
+  const done = started && !paused && left <= 0;
   const progress = started ? Math.max(0, Math.min(1, left / timer.durationMs)) : 1;
   const stroke = size > 80 ? 8 : 5;
   const r = (size - stroke) / 2;
@@ -46,11 +48,13 @@ export function TimerRing({
 
   return (
     <div
-      className={`timer-ring ${done ? 'done' : ''} ${!started ? 'idle' : ''} ${left < 10_000 && !done && started ? 'urgent' : ''}`}
+      className={`timer-ring ${done ? 'done' : ''} ${!started ? 'idle' : ''} ${paused ? 'paused' : ''} ${left < 10_000 && !done && started && !paused ? 'urgent' : ''}`}
       style={{ width: size, height: size }}
-      onClick={!started ? onStart : undefined}
-      role={!started && onStart ? 'button' : undefined}
-      aria-label={!started ? `${timer.label}: Timer starten` : `${timer.label}: noch ${formatLeft(left)}`}
+      onClick={!done ? onToggle : undefined}
+      role={onToggle && !done ? 'button' : undefined}
+      aria-label={
+        !started ? `${timer.label}: Timer starten` : paused ? `${timer.label}: angehalten, weiter` : `${timer.label}: noch ${formatLeft(left)}, anhalten`
+      }
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle className="timer-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
@@ -68,6 +72,14 @@ export function TimerRing({
       <div className="timer-center">
         {done ? (
           <strong>{size > 80 ? 'Zeit um!' : <Ico e="⏰" />}</strong>
+        ) : paused ? (
+          <>
+            <strong>{formatLeft(left)}</strong>
+            <span className="timer-paused">
+              <Ico e="⏸" />
+              {size > 80 && ' Pause'}
+            </span>
+          </>
         ) : started ? (
           <strong>{formatLeft(left)}</strong>
         ) : (
@@ -131,8 +143,9 @@ export function CardTimer({
       if (timer.endsAt === null) send({ type: 'startTimer', timerId: timer.id });
       closeHint();
       onDock();
-    } else if (timer.endsAt === null) {
-      send({ type: 'startTimer', timerId: timer.id });
+    } else {
+      // Antippen: starten, anhalten oder weiterlaufen lassen
+      send({ type: 'toggleTimer', timerId: timer.id });
     }
   };
 
@@ -153,7 +166,11 @@ export function CardTimer({
       </div>
       <div className="card-timer-side">
         <span className="timer-label">{timer.label}</span>
-        <span className="muted small">{timer.endsAt === null ? 'Antippen zum Starten' : 'Läuft für alle'}</span>
+        <span className="muted small">{timer.endsAt === null
+            ? 'Antippen zum Starten'
+            : timer.pausedLeft != null
+              ? 'Angehalten – antippen zum Weiterlaufen'
+              : 'Läuft für alle · antippen zum Anhalten'}</span>
         <button className="btn ghost small" onClick={() => { closeHint(); onDock(); }}>
           <Ico e="↗" /> Rausziehen
         </button>
@@ -167,16 +184,15 @@ export function CardTimer({
   );
 }
 
-/** Leiste oben mit allen herausgezogenen bzw. weiterlaufenden Timern. Ab 2 Timern mit Kurztext. */
+/** Leiste oben mit allen herausgezogenen bzw. weiterlaufenden Timern, jeweils mit Kurztext. Antippen hält an / lässt weiterlaufen. */
 export function TimerDock({ timers, now, send }: { timers: GameTimer[]; now: number; send: (a: ClientAction) => void }) {
   if (timers.length === 0) return null;
-  const labels = timers.length >= 2;
   return (
     <div className="timer-dock">
       {timers.map((t) => (
         <div key={t.id} className="dock-item" title={t.text}>
-          <TimerRing timer={t} now={now} size={54} onStart={() => send({ type: 'startTimer', timerId: t.id })} />
-          {labels && <span className="dock-label">{t.label}</span>}
+          <TimerRing timer={t} now={now} size={54} onToggle={() => send({ type: 'toggleTimer', timerId: t.id })} />
+          <span className="dock-label">{t.label}</span>
         </div>
       ))}
     </div>

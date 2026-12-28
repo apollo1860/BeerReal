@@ -38,7 +38,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
   const [missionCollapsed, setMissionCollapsed] = useCollapsed();
   const timerDock = useTimerDock(view);
   const ruleTimers = (view.timers ?? []).filter(
-    (t) => t.kind === 'rule' && t.endsAt !== null && t.endsAt > now && (view.mini || t.cardId !== view.card?.id),
+    (t) => t.kind === 'rule' && t.endsAt !== null && (t.pausedLeft != null || t.endsAt > now) && (view.mini || t.cardId !== view.card?.id),
   );
 
   // Unauffällig vibrieren, wenn etwas Neues für mich da ist

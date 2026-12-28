@@ -443,3 +443,25 @@ describe('Zurückpfeil bei Karten', () => {
     expect(g.state.card!.number).toBe(4);
   });
 });
+
+describe('Timer anhalten', () => {
+  it('Antippen hält an, nochmal Antippen läuft weiter – angehaltene laufen nicht ab', () => {
+    const g = setup(3);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
+    g.act({ type: 'start', by: 'p1' });
+    for (let i = 0; i < 500 && !(g.state.card?.kind === 'rule'); i++) g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card?.id ?? null });
+    const id = g.state.card!.timerId!;
+    const timer = () => g.state.timers!.find((t) => t.id === id)!;
+    const total = timer().durationMs;
+    g.advance(60_000);
+    g.act({ type: 'toggleTimer', by: 'p2', timerId: id });
+    expect(timer().pausedLeft).toBe(total - 60_000);
+    g.advance(60 * 60_000); // eine Stunde angehalten
+    expect(timer()).toBeDefined();
+    g.act({ type: 'toggleTimer', by: 'p3', timerId: id });
+    expect(timer().pausedLeft).toBeNull();
+    expect(timer().endsAt).toBe(g.ctx().now + total - 60_000);
+    g.advance(total);
+    expect(g.state.timers!.some((t) => t.id === id)).toBe(false);
+  });
+});
