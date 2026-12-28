@@ -1927,3 +1927,31 @@ input:not([type='checkbox']):focus {
     box-shadow: 0 0 0 5px rgba(255, 214, 10, 0.35);
   }
 }
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.invite-buttons {
+  justify-content: center;
+}
+
+.invite-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.invite-fallback input {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  user-select: all;
+  -webkit-user-select: all;
+}

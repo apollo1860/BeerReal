@@ -1,3 +1,4 @@
+import { InviteButton } from './InviteButton';
 import { Avatar, Logo } from './Brand';
 import { BotConnection } from '../net/bots';
 import type { RoomConnection } from '../net/types';
@@ -35,9 +36,7 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
         <section className="panel center">
           <div className="muted">Raumcode</div>
           <div className="room-code">{view.code}</div>
-          <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(link)}>
-            <Ico e="🔗" /> Einladungslink kopieren
-          </button>
+          <InviteButton link={link} code={view.code} />
         </section>
       )}
 

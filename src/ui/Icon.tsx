@@ -144,6 +144,7 @@ const P: Record<string, ReactNode> = {
   ),
   hourglass: <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" />,
   bell: <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2 2 0 0 0 4 0" />,
+  share: <path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />,
   door: <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18M15 12h.01" />,
   ballot: (
     <>
@@ -377,6 +378,7 @@ const EMOJI: Record<string, IconName> = {
   '🐔': 'chicken',
   '🎯': 'target',
   '🚪': 'door',
+  '📤': 'share',
   '⏳': 'hourglass',
   '🔔': 'bell',
   '🗳️': 'ballot',
