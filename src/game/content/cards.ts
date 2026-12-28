@@ -243,18 +243,11 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('neverHaveIEver', 'Ich hab noch nie … auf einer Party den/die Gastgeber/in nicht gekannt. Wer schon, trinkt {n}.', { sips: [1, 2] }),
 
   // --- Date / Täglicher Besuch / Abriss (Kiss Marry Kill mit Läden) -------------
-  c('places', '{p2} nennt {p1} drei Fast-Food-Läden. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Restaurants aus der Gegend. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Clubs oder Diskos. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Bars oder Kneipen. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Imbissbuden (Döner, Currywurst, Pizza …). {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Supermärkte oder Discounter. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Cafés oder Bäckereien. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Klamottenläden. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Läden, in denen ihr schon zusammen wart. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} nennt {p1} drei Orte zum Feiern, die {p1} nicht leiden kann. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', 'Alle nennen reihum ihren Lieblingsladen zum Feiern. {p1} sucht drei davon aus: Date, Täglicher Besuch oder Abriss? Wessen Laden abgerissen wird, trinkt {n}.', { sips: [2, 3] }),
-  c('places', '{p2} und {p3} nennen zusammen drei Läden. {p1}: Date, Täglicher Besuch oder Abriss? Wer anders entschieden hätte, trinkt {n}.', { sips: [1, 2], minPlayers: 3 }),
+  c('places', '{p2} nennt {p1} drei Läden oder Orte – komplett frei. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p2} sucht sich drei Läden oder Orte aus und nennt sie {p1}. {p1} entscheidet: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', '{p1} nennt {p2} drei Läden oder Orte nach Wahl. {p2}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
+  c('places', 'Alle nennen reihum einen Laden oder Ort ihrer Wahl. {p1} sucht drei davon aus: Date, Täglicher Besuch oder Abriss? Wessen Laden abgerissen wird, trinkt {n}.', { sips: [2, 3] }),
+  c('places', '{p2} und {p3} nennen zusammen drei Läden oder Orte. {p1}: Date, Täglicher Besuch oder Abriss? Wer anders entschieden hätte, trinkt {n}.', { sips: [1, 2], minPlayers: 3 }),
 
   // --- Regeln -------------------------------------------------------------
   c('rule', 'Neue Regel: Wer flucht, trinkt 1.', { timer: { label: 'Fluchen verboten' } }),
