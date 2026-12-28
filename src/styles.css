@@ -1251,3 +1251,16 @@ input:not([type='checkbox']):focus {
 .feed-panel.open .feed {
   margin-top: 8px;
 }
+
+.abc-timer {
+  align-self: center;
+  font-size: 2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.abc-timer.rang {
+  color: var(--danger);
+  animation: pop 0.3s ease-out;
+}

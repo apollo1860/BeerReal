@@ -5,7 +5,13 @@ import { alarm, useMove, type MiniProps } from './common';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-export function AbcView({ view, mini, send }: MiniProps<AbcMini>) {
+/** Hochzählende Uhr wie im Original (00:00, 00:01 …) – wann sie explodiert, weiß niemand. */
+function formatTime(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export function AbcView({ view, mini, send, now }: MiniProps<AbcMini>) {
   const move = useMove(mini, send);
   const isHost = view.hostId === view.me;
   const current = mini.order[mini.turn % mini.order.length];
@@ -19,8 +25,12 @@ export function AbcView({ view, mini, send }: MiniProps<AbcMini>) {
     rang.current = mini.phase === 'result';
   }, [mini.phase]);
 
+  // Nach dem Klingeln bleibt die Uhr auf der Explosionszeit stehen
+  const elapsed = mini.phase === 'result' && mini.endsAt ? mini.endsAt - mini.startedAt : now - mini.startedAt;
+
   return (
     <>
+      <div className={`abc-timer ${mini.phase === 'result' ? 'rang' : ''}`}>⏱ {formatTime(elapsed)}</div>
       <p className="card-text">{mini.category}</p>
       {mini.phase === 'play' ? (
         <>
