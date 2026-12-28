@@ -13,9 +13,9 @@ interface Props {
 }
 
 const TEMPOS: { id: Tempo; label: string; hint: string }[] = [
-  { id: 'chill', label: '😌 Chillig', hint: 'Missionen alle 5–9 Min.' },
-  { id: 'normal', label: '🍻 Normal', hint: 'alle 3–6 Min.' },
-  { id: 'chaos', label: '🔥 Chaos', hint: 'alle 1,5–3 Min.' },
+  { id: 'chill', label: '😌 Chillig', hint: 'Missionen alle 3–6 Min.' },
+  { id: 'normal', label: '🍻 Normal', hint: 'alle 2–4 Min.' },
+  { id: 'chaos', label: '🔥 Chaos', hint: 'alle 1–2 Min.' },
 ];
 
 export function Lobby({ view, conn, send, onLeave }: Props) {

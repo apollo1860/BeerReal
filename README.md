@@ -8,7 +8,9 @@ Trinkspiel für **mindestens 2 Spieler**, jede*r mit dem eigenen Handy im selben
 - **Geheime Missionen** 🤫: Die App schickt zufälligen Spielern private Aufträge mit Zeitlimit (3–10 Min.), z. B. heimlich Fotos von einem Körperteil machen, etwas klauen, aus fremden Getränken trinken. Der Text ist nur sichtbar, solange man den Finger draufhält.
   - Geschafft → man darf Schlücke verteilen. Erwischt oder Zeit abgelaufen → Strafschlücke.
   - Danach wird die Mission für alle aufgedeckt.
-  - Niemand hat jemals zwei geheime Missionen gleichzeitig.
+  - Niemand hat jemals zwei geheime Missionen gleichzeitig. Manchmal (ca. jedes dritte Mal) bekommen aber zwei Leute zur selben Zeit je eine andere.
+  - Jede Mission kommt nur einmal pro Spiel. Sind alle gespielt, kommen keine neuen mehr.
+  - Häufigkeit: chillig alle 3–6 Min., normal alle 2–4 Min., chaos alle 1–2 Min. Die erste kommt nach etwa einer Minute.
 - **Offene Angebote** 📣: Öffentliche Deals, z. B. „Für 1 Schluck verteilen: Schick ein Foto an eine Person, die die Gruppe bestimmt.“
   - Annehmen → durchziehen → verteilen (Kneifen = Belohnung selbst trinken).
   - Ablehnen (oder 90 Sek. nicht reagieren) → das Angebot geht **erhöht** an eine andere Person. Das passiert 1–5 Mal (zufällig), danach verschwindet es.

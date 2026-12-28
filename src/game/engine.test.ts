@@ -175,7 +175,10 @@ describe('Geheime Missionen', () => {
     const g = setup(3);
     g.act({ type: 'start', by: 'p1' });
     g.advance(2 * 60_000 + 1);
-    expect(g.state.missions.filter((m) => m.status === 'active').length).toBe(1);
+    // eine – manchmal auch zwei gleichzeitig an verschiedene Leute
+    const active = g.state.missions.filter((m) => m.status === 'active');
+    expect(active.length).toBeGreaterThanOrEqual(1);
+    expect(active.length).toBeLessThanOrEqual(2);
   });
 });
 
@@ -247,5 +250,51 @@ describe('Offene Angebote', () => {
       expect(s.missions.filter((m) => m.playerId === p.id && m.status === 'active')).toHaveLength(1);
       expect(s.offers.filter((o) => o.playerId === p.id && o.status === 'pending')).toHaveLength(1);
     }
+  });
+});
+
+describe('Geheime Missionen: Häufigkeit und keine Wiederholung', () => {
+  it('jede Mission kommt nur einmal pro Spiel – danach ist Schluss', async () => {
+    const { MISSION_TEMPLATES } = await import('./content/missions');
+    const { missionsLeft } = await import('./engine');
+    const g = setup(4);
+    g.act({ type: 'start', by: 'p1' });
+    for (let i = 0; i < 2000 && g.state.nextMissionAt !== null; i++) {
+      g.advance(60_000);
+      // Missionen sofort erledigen, damit alle wieder frei sind
+      for (const m of g.state.missions.filter((m) => m.status === 'active')) {
+        g.act({ type: 'resolveMission', by: m.playerId, missionId: m.id, success: true });
+      }
+      for (const d of [...g.state.distributions]) {
+        const other = g.state.players.find((p) => p.id !== d.playerId)!.id;
+        g.act({ type: 'distribute', by: d.playerId, distributionId: d.id, allocation: { [other]: d.sips } });
+      }
+    }
+    const ids = g.state.missions.map((m) => m.templateId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBe(MISSION_TEMPLATES.length);
+    expect(missionsLeft(g.state)).toBe(0);
+    expect(g.state.nextMissionAt).toBeNull();
+    expect(() => g.act({ type: 'debugSpawn', by: 'p1', what: 'mission' })).toThrow('schon gespielt');
+  });
+
+  it('manchmal bekommen zwei Leute gleichzeitig eine unterschiedliche Mission', () => {
+    let doubles = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = setup(4, seed);
+      g.act({ type: 'start', by: 'p1' });
+      g.advance(2 * 60_000);
+      const active = g.state.missions.filter((m) => m.status === 'active');
+      expect(active.length).toBeGreaterThanOrEqual(1);
+      expect(active.length).toBeLessThanOrEqual(2);
+      if (active.length === 2) {
+        doubles++;
+        expect(active[0].playerId).not.toBe(active[1].playerId);
+        expect(active[0].templateId).not.toBe(active[1].templateId);
+        expect(active[0].issuedAt).toBe(active[1].issuedAt);
+      }
+    }
+    expect(doubles).toBeGreaterThan(5);
+    expect(doubles).toBeLessThan(30);
   });
 });

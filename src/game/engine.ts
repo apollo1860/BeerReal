@@ -46,10 +46,13 @@ const RETRY_MS = 30_000;
 
 /** Abstand zwischen zwei neuen Missionen/Angeboten (in Minuten). */
 export const TEMPO_INTERVALS: Record<Tempo, { missions: [number, number]; offers: [number, number] }> = {
-  chill: { missions: [5, 9], offers: [4, 8] },
-  normal: { missions: [3, 6], offers: [3, 6] },
-  chaos: { missions: [1.5, 3], offers: [1.5, 3] },
+  chill: { missions: [3, 6], offers: [4, 8] },
+  normal: { missions: [2, 4], offers: [3, 6] },
+  chaos: { missions: [1, 2], offers: [1.5, 3] },
 };
+
+/** So oft bekommen zwei Leute gleichzeitig eine (unterschiedliche) geheime Mission. */
+export const DOUBLE_MISSION_CHANCE = 0.35;
 
 export const DEFAULT_SETTINGS: Settings = {
   tempo: 'normal',
@@ -116,7 +119,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       if (s.phase !== 'lobby') throw new GameError('Das Spiel läuft bereits.');
       if (s.players.length < MIN_PLAYERS) throw new GameError(`Ihr braucht mindestens ${MIN_PLAYERS} Spieler.`);
       s.phase = 'playing';
-      s.nextMissionAt = ctx.now + randInt(ctx.rng, 1, 2) * MINUTE;
+      s.nextMissionAt = ctx.now + randMinutes(ctx, [0.75, 1.5]);
       s.nextOfferAt = ctx.now + randInt(ctx.rng, 2, 3) * MINUTE;
       addFeed(s, ctx, '🍻', 'Das Spiel beginnt! Handys bereithalten – es kann jederzeit eine geheime Nachricht kommen.');
       scheduleNextMini(s, ctx);
@@ -275,6 +278,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
     case 'debugSpawn':
       requireHost(s, by);
       requirePlaying(s);
+      if (action.what === 'mission' && missionsLeft(s) === 0) throw new GameError('Alle geheimen Missionen wurden in diesem Spiel schon gespielt.');
       if (!(action.what === 'mission' ? issueMission(s, ctx) : issueOffer(s, ctx))) {
         throw new GameError('Gerade hat schon jede*r etwas offen.');
       }
@@ -327,7 +331,10 @@ export function tick(state: GameState, ctx: EngineContext): GameState {
     const intervals = TEMPO_INTERVALS[s.settings.tempo];
     if (s.settings.missionsEnabled && s.nextMissionAt !== null && s.nextMissionAt <= now) {
       const issued = issueMission(s, ctx);
-      s.nextMissionAt = now + (issued ? randMinutes(ctx, intervals.missions) : RETRY_MS);
+      if (issued && ctx.rng() < DOUBLE_MISSION_CHANCE) issueMission(s, ctx);
+      // Jede Mission gibt es nur einmal pro Spiel – sind alle durch, kommen keine mehr.
+      if (missionsLeft(s) === 0) s.nextMissionAt = null;
+      else s.nextMissionAt = now + (issued ? randMinutes(ctx, intervals.missions) : RETRY_MS);
     }
     if (!offersPaused(s) && s.settings.offersEnabled && s.nextOfferAt !== null && s.nextOfferAt <= now) {
       const issued = issueOffer(s, ctx);
@@ -489,17 +496,25 @@ function leastServed(candidates: Player[], count: (p: Player) => number): Player
   return candidates.filter((p) => count(p) === min);
 }
 
+/** Missionen, die in diesem Spiel noch nie vorkamen (jede gibt es nur einmal pro Spiel). */
+function unusedMissions(s: GameState) {
+  const used = new Set(s.missions.map((m) => m.templateId));
+  return MISSION_TEMPLATES.filter((t) => (s.settings.spicy || !t.spicy) && !used.has(t.id));
+}
+
+export function missionsLeft(s: GameState): number {
+  return unusedMissions(s).length;
+}
+
 export function issueMission(s: GameState, ctx: EngineContext): SecretMission | null {
   // Niemand darf zwei geheime Missionen gleichzeitig haben.
   const busy = new Set(s.missions.filter((m) => m.status === 'active').map((m) => m.playerId));
   const candidates = s.players.filter((p) => !busy.has(p.id));
-  if (candidates.length === 0 || s.players.length < 2) return null;
+  const fresh = unusedMissions(s);
+  if (candidates.length === 0 || s.players.length < 2 || fresh.length === 0) return null;
 
   const player = pick(ctx.rng, leastServed(candidates, (p) => s.missions.filter((m) => m.playerId === p.id).length));
-  const allowed = MISSION_TEMPLATES.filter((t) => s.settings.spicy || !t.spicy);
-  const hadBefore = new Set(s.missions.filter((m) => m.playerId === player.id).map((m) => m.templateId));
-  const fresh = allowed.filter((t) => !hadBefore.has(t.id) && !s.recentTemplates.includes(t.id));
-  const template = pick(ctx.rng, fresh.length > 0 ? fresh : allowed);
+  const template = pick(ctx.rng, fresh);
 
   const targetIds: PlayerId[] = [];
   let text = template.text;
