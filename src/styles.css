@@ -1207,3 +1207,47 @@ input:not([type='checkbox']):focus {
 .test-start[open] summary {
   margin-bottom: 4px;
 }
+
+/* „Was passiert ist“ einklappbar */
+.feed-panel {
+  padding: 10px 14px;
+}
+
+.feed-toggle {
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.feed-title {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.feed-latest {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feed-chevron {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.feed-panel.open .feed {
+  margin-top: 8px;
+}
