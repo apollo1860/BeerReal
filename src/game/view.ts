@@ -94,6 +94,10 @@ export function publicView(state: GameState): GameState {
     missions: state.missions.filter((m) => m.status !== 'active' && m.status !== 'cancelled'),
     recentTemplates: [],
     miniRecent: [],
+    // Verlauf der Karten bleibt beim Host (enthält z. B. unaufgelöste Stimmen)
+    cardBack: [],
+    cardForward: [],
+    cardBackCount: state.cardBack?.length ?? 0,
   };
 }
 

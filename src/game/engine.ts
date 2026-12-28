@@ -132,6 +132,12 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       requirePlaying(s);
       // Doppelt getippt / veraltet -> ignorieren
       if (s.mini || (s.card?.id ?? null) !== action.currentCardId) return state;
+      // Erst die Karten wieder zeigen, von denen man zurückgegangen ist
+      if (s.cardForward?.length) {
+        pushBack(s, s.card);
+        s.card = s.cardForward.pop()!;
+        return s;
+      }
       if (miniDue(s)) {
         startMini(s, ctx, miniHelpers);
         scheduleNextMini(s, ctx);
@@ -145,6 +151,16 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       if (!timer) throw new GameError('Diesen Timer gibt es nicht mehr.');
       if (timer.endsAt !== null) return state;
       timer.endsAt = ctx.now + timer.durationMs;
+      return s;
+    }
+
+    case 'prevCard': {
+      requirePlaying(s);
+      if (s.mini || !s.card || s.card.id !== action.currentCardId) return state;
+      const prev = s.cardBack?.pop();
+      if (!prev) return state;
+      (s.cardForward ??= []).push(s.card);
+      s.card = prev;
       return s;
     }
 
@@ -495,6 +511,16 @@ function cardAllowed(t: CardTemplate, s: GameState): boolean {
   return (t.minPlayers ?? 0) <= s.players.length && (s.settings.spicy || !t.spicy);
 }
 
+/** So viele Karten kann man zurückgehen. */
+export const CARD_BACK_LIMIT = 20;
+
+function pushBack(s: GameState, card: ActiveCard | null) {
+  if (!card) return;
+  const back = (s.cardBack ??= []);
+  back.push(card);
+  if (back.length > CARD_BACK_LIMIT) back.splice(0, back.length - CARD_BACK_LIMIT);
+}
+
 export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
   const allowed = CARD_TEMPLATES.filter((t) => cardAllowed(t, s));
   const fresh = allowed.filter((t) => !s.recentTemplates.includes(t.id));
@@ -537,8 +563,10 @@ export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
     addDistribution(s, ctx, card.playerIds[0], n, `„${card.text}“`, '🃏', 'Karte');
   }
 
+  pushBack(s, s.card);
   s.card = card;
   s.cardsPlayed++;
+  card.number = s.cardsPlayed;
   remember(s, template.id);
   return card;
 }

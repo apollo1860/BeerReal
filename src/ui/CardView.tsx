@@ -47,7 +47,7 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
     <article className="post">
       <section className={`card kind-${card.kind}`}>
         <div className="card-label">
-          <Ico e={label.icon} /> {label.title} <span className="muted">#{view.cardsPlayed}</span>
+          <Ico e={label.icon} /> {label.title} <span className="muted">#{card.number ?? view.cardsPlayed}</span>
         </div>
         <p className="card-text">{card.text}</p>
         {CARD_KIND_HINTS[card.kind] && <p className="muted small card-hint">{CARD_KIND_HINTS[card.kind]}</p>}
@@ -94,7 +94,21 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
 
       </section>
 
-      <Shutter label="Nächste Karte" onClick={() => send({ type: 'nextCard', currentCardId: card.id })} />
+      <div className="card-nav">
+        <div className="back-wrap">
+          <button
+            className="back-btn"
+            aria-label="Vorherige Karte"
+            disabled={!view.cardBackCount}
+            onClick={() => send({ type: 'prevCard', currentCardId: card.id })}
+          >
+            <Ico e="⬅️" />
+          </button>
+          <span className="shutter-label">Zurück</span>
+        </div>
+        <Shutter label="Nächste Karte" onClick={() => send({ type: 'nextCard', currentCardId: card.id })} />
+        <span className="back-btn-spacer" />
+      </div>
     </article>
   );
 }

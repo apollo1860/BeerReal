@@ -81,6 +81,8 @@ export interface ActiveCard {
   votes?: Record<PlayerId, PlayerId>;
   result?: VoteResult;
   timerId?: string;
+  /** Laufende Nummer der Karte (für „#12“) */
+  number?: number;
   /** Nur {p1} sieht den Text; alle anderen sehen nur, dass es etwas Geheimes gibt. */
   secret?: { playerId: PlayerId; text: string };
 }
@@ -335,6 +337,12 @@ export interface GameState {
   settings: Settings;
   card: ActiveCard | null;
   cardsPlayed: number;
+  /** Zuletzt gezeigte Karten (für den Zurückpfeil) – nur beim Host, nicht im öffentlichen Zustand */
+  cardBack?: ActiveCard[];
+  /** Karten, von denen man zurückgegangen ist – „Nächste Karte“ zeigt erst diese wieder */
+  cardForward?: ActiveCard[];
+  /** Für alle sichtbar: Wie viele Karten man zurückgehen kann */
+  cardBackCount?: number;
   mini: MiniGame | null;
   /** Nach so vielen gespielten Karten kommt die nächste Mini-Runde */
   nextMiniAt: number | null;
@@ -371,6 +379,7 @@ export type ClientAction =
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'start' }
   | { type: 'nextCard'; currentCardId: string | null }
+  | { type: 'prevCard'; currentCardId: string }
   | { type: 'vote'; cardId: string; targetId: PlayerId }
   | { type: 'revealVotes'; cardId: string }
   | { type: 'startTimer'; timerId: string }

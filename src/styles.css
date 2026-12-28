@@ -1666,3 +1666,41 @@ input:not([type='checkbox']):focus {
   align-items: center;
   gap: 6px;
 }
+
+.card-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+
+.back-wrap {
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.card-nav .back-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.card-nav .back-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.back-wrap:has(.back-btn:disabled) .shutter-label {
+  opacity: 0.25;
+}

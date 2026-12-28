@@ -403,3 +403,43 @@ describe('Karten mit geheimem Teil', () => {
     expect(publicView(g.state).card!.secret!.text).toBe('');
   });
 });
+
+describe('Zurückpfeil bei Karten', () => {
+  it('geht zurück, dann wieder vor, und erst danach kommen neue Karten', () => {
+    const g = setup(3);
+    g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
+    g.act({ type: 'start', by: 'p1' });
+    const first = g.state.card!;
+    expect(publicView(g.state).cardBackCount).toBe(0);
+    g.act({ type: 'nextCard', by: 'p2', currentCardId: first.id });
+    const second = g.state.card!;
+    g.act({ type: 'nextCard', by: 'p2', currentCardId: second.id });
+    const third = g.state.card!;
+    expect(third.number).toBe(3);
+    expect(publicView(g.state).cardBackCount).toBe(2);
+    expect(publicView(g.state).cardBack).toEqual([]);
+
+    const played = g.state.cardsPlayed;
+    const sipsBefore = g.state.players.map((p) => p.stats.sipsDrunk);
+    const distsBefore = g.state.distributions.length;
+    g.act({ type: 'prevCard', by: 'p3', currentCardId: third.id });
+    expect(g.state.card!.id).toBe(second.id);
+    g.act({ type: 'prevCard', by: 'p3', currentCardId: second.id });
+    expect(g.state.card!.id).toBe(first.id);
+    // weiter zurück geht nicht
+    g.act({ type: 'prevCard', by: 'p3', currentCardId: first.id });
+    expect(g.state.card!.id).toBe(first.id);
+
+    g.act({ type: 'nextCard', by: 'p1', currentCardId: first.id });
+    expect(g.state.card!.id).toBe(second.id);
+    g.act({ type: 'nextCard', by: 'p1', currentCardId: second.id });
+    expect(g.state.card!.id).toBe(third.id);
+    // Zurück und vor ändert nichts am Spielstand
+    expect(g.state.cardsPlayed).toBe(played);
+    expect(g.state.players.map((p) => p.stats.sipsDrunk)).toEqual(sipsBefore);
+    expect(g.state.distributions.length).toBe(distsBefore);
+
+    g.act({ type: 'nextCard', by: 'p1', currentCardId: third.id });
+    expect(g.state.card!.number).toBe(4);
+  });
+});
