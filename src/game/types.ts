@@ -26,6 +26,7 @@ export type CardKind =
   | 'task'
   | 'vote'
   | 'kmk'
+  | 'places'
   | 'neverHaveIEver'
   | 'rule'
   | 'category'

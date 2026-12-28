@@ -338,6 +338,13 @@ const P: Record<string, ReactNode> = {
     </>
   ),
   dot: <circle cx="12" cy="12" r="5" />,
+  store: (
+    <>
+      <path d="M4 10v10h16V10" />
+      <path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
 };
 
 export type IconName = keyof typeof P;
@@ -414,6 +421,7 @@ const EMOJI: Record<string, IconName> = {
   '🏷️': 'tag',
   '🏛️': 'building',
   '🎓': 'cap',
+  '🏪': 'store',
   '🟢': 'dot',
   '🟡': 'dot',
   '🔴': 'dot',

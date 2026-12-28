@@ -1,4 +1,4 @@
-import { CARD_KIND_LABELS } from '../game/content/cards';
+import { CARD_KIND_HINTS, CARD_KIND_LABELS } from '../game/content/cards';
 import { playerName, sips } from '../game/engine';
 import type { ActiveCard, ClientAction, GameTimer, PlayerView } from '../game/types';
 import { Shutter } from './Brand';
@@ -50,6 +50,7 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
           <Ico e={label.icon} /> {label.title} <span className="muted">#{view.cardsPlayed}</span>
         </div>
         <p className="card-text">{card.text}</p>
+        {CARD_KIND_HINTS[card.kind] && <p className="muted small card-hint">{CARD_KIND_HINTS[card.kind]}</p>}
         {card.secret && <CardSecret view={view} secret={card.secret} />}
         {timer && <CardTimer timer={timer} now={now} send={send} onDock={onDockTimer} />}
 
