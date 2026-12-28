@@ -15,6 +15,8 @@ export interface Player {
   name: string;
   joinedAt: number;
   stats: PlayerStats;
+  /** Bot – wird vom Handy des Hosts gesteuert */
+  bot?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -389,6 +391,9 @@ export interface PlayerView extends GameState {
 export type ClientAction =
   | { type: 'join'; name: string }
   | { type: 'leave' }
+  /** Host: Bot dazuholen bzw. rauswerfen */
+  | { type: 'addBot'; name?: string }
+  | { type: 'removeBot'; playerId: PlayerId }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'start' }
   | { type: 'nextCard'; currentCardId: string | null }

@@ -110,3 +110,4 @@ Geheime Missionen sind also auch über die Entwicklertools nicht für andere sic
 - **Spiel beenden:** Tür-Symbol oben links. Der Host kann das Spiel für alle beenden, alle anderen können den Raum verlassen.
 - **Neue Version:** Ein offener Tab merkt, wenn eine neue Version online ist, und zeigt unten „Neue Version verfügbar · Neu laden“.
 - **Als App installieren:** iPhone: In Safari teilen → „Zum Home-Bildschirm“. Android/Chrome: Menü → „App installieren“. Dann startet BeerReal mit eigenem Icon im Vollbild ohne Browserleiste.
+- **Bots im Mehrspieler:** Der Host kann in der Lobby Bots hinzufügen (Name optional) und wieder entfernen. Sie spielen wie im Testmodus mit (abstimmen, verteilen, Missionen, Mini-Runden) und werden vom Handy des Hosts gesteuert – der muss also online bleiben.

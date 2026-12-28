@@ -1,3 +1,4 @@
+import { BOT_NAMES } from './bots';
 import { CARD_KIND_WEIGHTS, CARD_TEMPLATES } from './content/cards';
 import { MISSION_TEMPLATES, missionGroup } from './content/missions';
 import { OFFER_TEMPLATES } from './content/offers';
@@ -109,6 +110,25 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
     case 'leave':
       leave(s, by, ctx);
       return s;
+
+    case 'addBot': {
+      requireHost(s, by);
+      const used = new Set(s.players.map((p) => p.name.toLowerCase()));
+      const wanted = action.name?.trim().slice(0, 20);
+      if (wanted && used.has(wanted.toLowerCase())) throw new GameError('Diesen Namen gibt es schon im Raum.');
+      const name = wanted || BOT_NAMES.find((n) => !used.has(n.toLowerCase())) || `Bot ${s.players.length + 1}`;
+      const id = `bot-${nextId(s, 'b')}`;
+      join(s, id, name, ctx);
+      s.players.find((p) => p.id === id)!.bot = true;
+      return s;
+    }
+
+    case 'removeBot': {
+      requireHost(s, by);
+      if (!s.players.find((p) => p.id === action.playerId)?.bot) throw new GameError('Das ist kein Bot.');
+      leave(s, action.playerId, ctx);
+      return s;
+    }
 
     case 'updateSettings':
       requireHost(s, by);

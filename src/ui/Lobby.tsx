@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { InviteButton } from './InviteButton';
 import { Avatar, Logo } from './Brand';
 import { BotConnection } from '../net/bots';
@@ -47,11 +48,18 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
             <li key={p.id}>
               <Avatar name={p.name} me={p.id === view.me} />
               <span className="grow">{p.name}</span>
+              {p.bot && <span className="badge"><Ico e="🤖" /> Bot</span>}
               {p.id === view.hostId && <span className="badge">Host</span>}
               {p.id === view.me && <span className="badge me">Du</span>}
+              {p.bot && isHost && !test && (
+                <button className="icon-btn small" aria-label={`${p.name} entfernen`} onClick={() => send({ type: 'removeBot', playerId: p.id })}>
+                  ✕
+                </button>
+              )}
             </li>
           ))}
         </ul>
+        {isHost && !test && <AddBot send={send} />}
         {missing > 0 && <p className="muted">Noch {missing} Spieler fehlen (mindestens {MIN_PLAYERS}).</p>}
       </section>
 
@@ -119,5 +127,28 @@ function Toggle({ label, value, disabled, onChange }: { label: string; value: bo
       <span><IconText text={label} /></span>
       <input type="checkbox" checked={value} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
+  );
+}
+
+function AddBot({ send }: { send: Props['send'] }) {
+  const [name, setName] = useState('');
+  const add = () => {
+    send({ type: 'addBot', name: name.trim() || undefined });
+    setName('');
+  };
+  return (
+    <div className="row add-bot">
+      <input
+        className="grow"
+        placeholder="Bot-Name (optional)"
+        maxLength={20}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && add()}
+      />
+      <button className="btn ghost" onClick={add}>
+        <Ico e="🤖" /> Bot hinzufügen
+      </button>
+    </div>
   );
 }

@@ -498,3 +498,18 @@ describe('Effekte über die Karte hinaus', () => {
     expect(g.state.notices!.some((n) => n.text.startsWith('Regel vorbei:'))).toBe(true);
   });
 });
+
+describe('Bots in echten Räumen', () => {
+  it('nur der Host holt Bots dazu und wirft sie raus', () => {
+    const g = setup(2);
+    expect(() => g.act({ type: 'addBot', by: 'p2' })).toThrow();
+    g.act({ type: 'addBot', by: 'p1' });
+    g.act({ type: 'addBot', by: 'p1', name: 'Robo' });
+    const bots = g.state.players.filter((p) => p.bot);
+    expect(bots.map((p) => p.name)).toEqual(['Bot Berta', 'Robo']);
+    expect(() => g.act({ type: 'addBot', by: 'p1', name: 'robo' })).toThrow();
+    expect(() => g.act({ type: 'removeBot', by: 'p1', playerId: 'p2' })).toThrow();
+    g.act({ type: 'removeBot', by: 'p1', playerId: bots[0].id });
+    expect(g.state.players.filter((p) => p.bot).map((p) => p.name)).toEqual(['Robo']);
+  });
+});

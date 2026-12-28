@@ -1,3 +1,4 @@
+import { BotDriver } from './botDriver';
 import { applyAction, createGame } from '../game/engine';
 import { roomCode, uid } from '../game/random';
 import type { Action, ClientAction, GameState, PlayerId, PlayerView } from '../game/types';
@@ -35,12 +36,22 @@ abstract class ChannelConnection extends BaseConnection {
 class HostConnection extends ChannelConnection {
   private state: GameState;
   private timers: number[] = [];
+  private bots = new BotDriver(
+    () => this.state,
+    (a) => this.dispatch(a),
+    () => Date.now(),
+  );
 
   constructor(session: Session, state: GameState) {
     super(session);
     this.state = state;
     this.channel.onmessage = (e: MessageEvent<Message>) => this.onMessage(e.data);
-    this.timers.push(window.setInterval(() => this.dispatch({ type: 'tick' }), TICK_MS));
+    this.timers.push(
+      window.setInterval(() => {
+        this.dispatch({ type: 'tick' });
+        this.bots.step();
+      }, TICK_MS),
+    );
     this.timers.push(window.setInterval(() => this.publish(), HEARTBEAT_MS));
     this.publish();
   }

@@ -1,3 +1,4 @@
+import { BotDriver } from './botDriver';
 import { initializeApp } from 'firebase/app';
 import { browserSessionPersistence, connectAuthEmulator, getAuth, setPersistence, signInAnonymously } from 'firebase/auth';
 import {
@@ -95,6 +96,11 @@ class FirebaseHost extends BaseConnection {
   private unsubs: (() => void)[] = [];
   private timers: number[] = [];
   private written = { public: '', private: new Map<PlayerId, string>() };
+  private bots = new BotDriver(
+    () => this.state,
+    (a) => this.dispatch(a),
+    () => this.now(),
+  );
 
   constructor(
     session: Session,
@@ -111,7 +117,10 @@ class FirebaseHost extends BaseConnection {
       onChildAdded(ref(db, roomPath(session.code, 'actions')), (snap) => this.onAction(snap)),
     );
     this.timers.push(
-      window.setInterval(() => this.dispatch({ type: 'tick' }), TICK_MS),
+      window.setInterval(() => {
+        this.dispatch({ type: 'tick' });
+        this.bots.step();
+      }, TICK_MS),
       window.setInterval(() => this.heartbeat(), HEARTBEAT_MS),
     );
     this.heartbeat();
@@ -162,6 +171,7 @@ class FirebaseHost extends BaseConnection {
       this.written.public = pubJson;
     }
     for (const p of this.state.players) {
+      if (p.bot) continue; // Bots lesen nichts – ihre Sicht kennt nur der Host
       const json = JSON.stringify(privateView(this.state, p.id));
       if (force || this.written.private.get(p.id) !== json) {
         updates[`private/${p.id}`] = json;
