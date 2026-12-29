@@ -418,6 +418,9 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('category', '{p1} fängt an: Dinge, die man an Silvester macht. Wer nichts mehr weiß, trinkt {n}.', { sips: [2, 3] }),
   c('category', '{p1} fängt an: Dinge, die nach einem Kater helfen. Wer nichts mehr weiß, trinkt {n}.', { sips: [2, 3] }),
   c('category', '{p1} fängt an: Orte, an denen man rummachen kann. Wer nichts mehr weiß, trinkt {n}.', { sips: [2, 3], spicy: true }),
+  c('category', 'Ich packe meinen Koffer! {p1} fängt an: „Ich packe meinen Koffer und nehme mit …“. Reihum wiederholt jede*r alles und hängt etwas an. Wer etwas vergisst oder die Reihenfolge verdreht, trinkt {n}.', { sips: [2, 3] }),
+  c('category', 'Ich packe meinen Koffer – nach dem Alphabet! {p1} startet mit A, die Nächsten mit B, C … Alles wiederholen und anhängen. Wer patzt, trinkt {n}.', { sips: [2, 3] }),
+  c('category', 'Ich packe meinen Partykoffer! {p1} fängt an, nur Dinge für eine Party sind erlaubt. Reihum wiederholen und anhängen. Wer etwas vergisst, trinkt {n}.', { sips: [2, 3] }),
 
   // --- Duelle -------------------------------------------------------------
   c('duel', '{p1} gegen {p2}: Schere, Stein, Papier – best of 3. Verlierer trinkt {n}.', { sips: [2, 3] }),
