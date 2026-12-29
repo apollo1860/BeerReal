@@ -124,7 +124,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('task', '{p1}, nenn 5 Biermarken in 10 Sekunden. Geschafft: {n} verteilen, sonst {n} trinken.', { sips: [2, 2], timer: { label: '5 Biermarken', seconds: 10 } }),
   c('task', '{p1}, halte 30 Sekunden lang ernst Blickkontakt mit der Person rechts von dir. Wer lacht, trinkt {n}.', { sips: [1, 2], timer: { label: 'Ernst bleiben', seconds: 30 } }),
   c('task', '{p1}, versuch, mit der falschen Hand deinen Namen auf ein Blatt zu schreiben. Die Gruppe bewertet: unleserlich = {n}.', { sips: [1, 2] }),
-  c('task', '{p1}, sing die erste Strophe der Nationalhymne. Hängt es nach zwei Zeilen: {n} Schlücke.', { sips: [2, 3] }),
+  c('task', '{p1}, sing die Nationalhymne („Einigkeit und Recht und Freiheit …“). Hängt es nach zwei Zeilen: {n} Schlücke.', { sips: [2, 3] }),
   c('task', '{p1}, erzähl die peinlichste Nachricht, die du je verschickt hast. Oder trink {n}.', { sips: [2, 4] }),
   c('task', '{p1}, lass {p2} 10 Sekunden in deiner Galerie scrollen. Oder trink {n}.', { sips: [3, 4], timer: { label: 'Galerie-Scroll', seconds: 10 } }),
   c('task', '{p1}, mach ein Gruppenselfie, auf dem alle eine Grimasse ziehen. Wer nicht mitmacht, trinkt {n}.', { sips: [1, 2] }),
