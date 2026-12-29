@@ -427,15 +427,13 @@ export const CARD_TEMPLATES: CardTemplate[] = [
 
   // --- Mehrheit gewinnt (Minderheit trinkt) -------------------------------
   c('split', 'Gibt es auf der Welt mehr Türen oder mehr Räder?', { options: ['Türen', 'Räder'], sips: [1, 2] }),
-  c('split', 'Gibt es mehr Bäume auf der Erde oder mehr Sterne in der Milchstraße?', { options: ['Bäume', 'Sterne'], sips: [1, 2] }),
   c('split', 'Gibt es mehr Sandkörner an allen Stränden oder mehr Sterne im Universum?', { options: ['Sandkörner', 'Sterne'], sips: [1, 2] }),
-  c('split', 'Gibt es auf der Welt mehr Hühner oder mehr Menschen?', { options: ['Hühner', 'Menschen'], sips: [1, 2] }),
+  c('split', 'Gibt es auf der Welt mehr Hühner oder mehr Schweine?', { options: ['Hühner', 'Schweine'], sips: [1, 2] }),
   c('split', 'Hat ein Strohhalm ein Loch oder zwei?', { options: ['Eins', 'Zwei'], sips: [1, 2] }),
   c('split', 'Ist ein Hotdog ein Sandwich?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
   c('split', 'Ist ein Döner ein Sandwich?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
   c('split', 'Ist Müsli eine Suppe?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
-  c('split', 'Ist Wasser nass?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
-  c('split', 'Ist Pluto ein Planet?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Ist Pluto für dich ein Planet?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
   c('split', 'Ist Schwarz eine Farbe?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
   c('split', 'Ist die Tomate Obst oder Gemüse?', { options: ['Obst', 'Gemüse'], sips: [1, 2] }),
   c('split', 'Ist Bier ein Grundnahrungsmittel?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
