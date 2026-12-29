@@ -129,7 +129,6 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('task', '{p1}, lass {p2} 10 Sekunden in deiner Galerie scrollen. Oder trink {n}.', { sips: [3, 4], timer: { label: 'Galerie-Scroll', seconds: 10 } }),
   c('task', '{p1}, mach ein Gruppenselfie, auf dem alle eine Grimasse ziehen. Wer nicht mitmacht, trinkt {n}.', { sips: [1, 2] }),
   c('task', '{p1}, imitiere ein Tier, die anderen raten. Nach 30 Sekunden nicht erraten: {n} Schlücke.', { sips: [2, 2], timer: { label: 'Tier raten', seconds: 30 } }),
-  c('task', '{p1} und {p2}: Wer zuerst blinzelt, trinkt {n}.', { sips: [1, 2] }),
   c('task', '{p1}, bewerte die Outfits aller hier von 1 bis 10 – ehrlich. Oder trink {n}.', { sips: [2, 3] }),
   c('task', '{p1}, erzähl, wie du {p2} kennengelernt hast – aber erfunden und so dramatisch wie möglich.', { timer: { label: 'Story-Zeit', seconds: 60 } }),
   c('task', '{p1}, zähl alle Ex-Partner/innen an einer Hand ab. Reicht die Hand nicht: {n} Schlücke.', { sips: [2, 3] }),
