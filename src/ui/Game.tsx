@@ -1,3 +1,4 @@
+import { MiniIntro } from './MiniIntro';
 import { CameraSheet, PhotoGallery, useRoomPhotos } from './Photos';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNow, useWakeLock } from '../hooks/useGame';
@@ -186,7 +187,10 @@ export function Game({ view, conn, send, onLeave }: Props) {
       ))}
 
       {view.mini ? (
-        <MiniGameView view={view} mini={view.mini} send={send} now={now} offset={conn.clockOffset()} />
+        <>
+          <MiniIntro key={view.mini.id} id={view.mini.id} kind={view.mini.kind} />
+          <MiniGameView view={view} mini={view.mini} send={send} now={now} offset={conn.clockOffset()} />
+        </>
       ) : (
         view.card && (
           <CardView

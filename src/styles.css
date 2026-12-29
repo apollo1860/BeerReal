@@ -2180,3 +2180,108 @@ input:not([type='checkbox']):focus {
   padding-left: 12px;
   font-weight: 700;
 }
+
+/* Intro vor Mini-Runden */
+.mini-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, #2a2306 0%, #000 70%);
+  overflow: hidden;
+  animation: mini-intro-out 1.7s ease-in forwards;
+}
+
+.mini-intro-rays {
+  position: absolute;
+  width: 220vmax;
+  height: 220vmax;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 10, 0.1) 0deg 10deg, transparent 10deg 20deg);
+  animation: mini-intro-spin 1.7s linear;
+  pointer-events: none;
+}
+
+.mini-intro-kicker {
+  position: relative;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ffd60a;
+  animation: mini-intro-drop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.mini-intro-icon {
+  position: relative;
+  font-size: 5rem;
+  line-height: 1;
+  color: #ffd60a;
+  animation: mini-intro-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.1s both;
+}
+
+.mini-intro-name {
+  position: relative;
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  animation: mini-intro-drop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.25s both;
+}
+
+.mini-intro-tagline {
+  position: relative;
+  max-width: 320px;
+  color: var(--muted);
+  animation: mini-intro-fade 0.4s ease-out 0.45s both;
+}
+
+@keyframes mini-intro-pop {
+  from {
+    transform: scale(0) rotate(-30deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes mini-intro-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.9);
+  }
+}
+
+@keyframes mini-intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mini-intro-spin {
+  to {
+    transform: rotate(40deg);
+  }
+}
+
+@keyframes mini-intro-out {
+  0%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-intro,
+  .mini-intro * {
+    animation-duration: 0.01s !important;
+  }
+}
