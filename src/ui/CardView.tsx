@@ -78,6 +78,63 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
         </>
       )}
 
+      {card.kind === 'split' && card.options && !card.result && (
+        <>
+          <p className="muted">
+            Tippt geheim eure Antwort – die Minderheit trinkt {sips(card.sips)}. ({voted}/{view.players.length})
+          </p>
+          <div className="split-grid">
+            {card.options.map((o, i) => (
+              <button
+                key={i}
+                className={`btn big ${myVote === String(i) ? 'primary' : ''}`}
+                onClick={() => send({ type: 'vote', cardId: card.id, targetId: String(i) })}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+          {voted > 0 && (
+            <button className="btn ghost" onClick={() => send({ type: 'revealVotes', cardId: card.id })}>
+              Jetzt auflösen
+            </button>
+          )}
+        </>
+      )}
+
+      {card.kind === 'split' && card.options && card.result && (
+        <div className="vote-result">
+          <div className="split-bars">
+            {card.options.map((o, i) => {
+              const n = card.result!.counts?.[i] ?? 0;
+              const total = (card.result!.counts?.[0] ?? 0) + (card.result!.counts?.[1] ?? 0) || 1;
+              return (
+                <div key={i} className="split-bar">
+                  <span className="split-fill" style={{ width: `${(n / total) * 100}%` }} />
+                  <span className="split-label">
+                    {o} · {n}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <strong>
+            {card.result.loserIds.length === 0
+              ? 'Alle einig – niemand trinkt!'
+              : card.result.counts && card.result.counts[0] === card.result.counts[1]
+                ? `Gleichstand – alle trinken ${sips(card.sips)}!`
+                : `${card.result.loserIds.map((id) => playerName(view, id)).join(' & ')} ${card.result.loserIds.length > 1 ? 'trinken' : 'trinkt'} ${sips(card.sips)}!`}
+          </strong>
+          <ul className="muted">
+            {Object.entries(votes).map(([voter, choice]) => (
+              <li key={voter}>
+                {playerName(view, voter)} → {card.options![Number(choice)]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {isVote && card.result && (
         <div className="vote-result">
           <strong>{card.result.loserIds.map((id) => playerName(view, id)).join(' & ')}</strong>{' '}

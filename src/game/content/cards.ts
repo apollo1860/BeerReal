@@ -5,6 +5,7 @@ export const CARD_KIND_WEIGHTS: Record<CardKind, number> = {
   drink: 3,
   task: 3,
   vote: 3,
+  split: 1.5,
   neverHaveIEver: 2,
   kmk: 1.5,
   places: 1.2,
@@ -15,6 +16,7 @@ export const CARD_KIND_WEIGHTS: Record<CardKind, number> = {
 
 /** Kurze Spielerklärung unter dem Kartentext (nur wo nötig). */
 export const CARD_KIND_HINTS: Partial<Record<CardKind, string>> = {
+  split: 'Alle tippen geheim ihre Antwort. Die Minderheit trinkt – bei Gleichstand alle, sind sich alle einig, niemand.',
   places: 'Date = einmal hin · Täglicher Besuch = da gehst du ab jetzt jeden Tag hin · Abriss = weg damit. Jeder Laden genau einmal.',
 };
 
@@ -22,6 +24,7 @@ export const CARD_KIND_LABELS: Record<CardKind, { title: string; icon: string }>
   drink: { title: 'Trinkanweisung', icon: '🍺' },
   task: { title: 'Aufgabe', icon: '🎯' },
   vote: { title: 'Wer würde eher …?', icon: '🗳️' },
+  split: { title: 'Mehrheit gewinnt', icon: '⚖️' },
   kmk: { title: 'Kiss, Marry, Kill', icon: '💋' },
   places: { title: 'Date / Täglicher Besuch / Abriss', icon: '🏪' },
   neverHaveIEver: { title: 'Ich hab noch nie …', icon: '🙊' },
@@ -421,6 +424,39 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('category', 'Ich packe meinen Koffer! {p1} fängt an: „Ich packe meinen Koffer und nehme mit …“. Reihum wiederholt jede*r alles und hängt etwas an. Wer etwas vergisst oder die Reihenfolge verdreht, trinkt {n}.', { sips: [2, 3] }),
   c('category', 'Ich packe meinen Koffer – nach dem Alphabet! {p1} startet mit A, die Nächsten mit B, C … Alles wiederholen und anhängen. Wer patzt, trinkt {n}.', { sips: [2, 3] }),
   c('category', 'Ich packe meinen Partykoffer! {p1} fängt an, nur Dinge für eine Party sind erlaubt. Reihum wiederholen und anhängen. Wer etwas vergisst, trinkt {n}.', { sips: [2, 3] }),
+
+  // --- Mehrheit gewinnt (Minderheit trinkt) -------------------------------
+  c('split', 'Gibt es auf der Welt mehr Türen oder mehr Räder?', { options: ['Türen', 'Räder'], sips: [1, 2] }),
+  c('split', 'Gibt es mehr Bäume auf der Erde oder mehr Sterne in der Milchstraße?', { options: ['Bäume', 'Sterne'], sips: [1, 2] }),
+  c('split', 'Gibt es mehr Sandkörner an allen Stränden oder mehr Sterne im Universum?', { options: ['Sandkörner', 'Sterne'], sips: [1, 2] }),
+  c('split', 'Gibt es auf der Welt mehr Hühner oder mehr Menschen?', { options: ['Hühner', 'Menschen'], sips: [1, 2] }),
+  c('split', 'Hat ein Strohhalm ein Loch oder zwei?', { options: ['Eins', 'Zwei'], sips: [1, 2] }),
+  c('split', 'Ist ein Hotdog ein Sandwich?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Ist ein Döner ein Sandwich?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Ist Müsli eine Suppe?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Ist Wasser nass?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Ist Pluto ein Planet?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Ist Schwarz eine Farbe?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Ist die Tomate Obst oder Gemüse?', { options: ['Obst', 'Gemüse'], sips: [1, 2] }),
+  c('split', 'Ist Bier ein Grundnahrungsmittel?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Pizza mit Ananas?', { options: ['Ja, lecker', 'Niemals'], sips: [1, 2] }),
+  c('split', 'Was kommt zuerst in die Schüssel?', { options: ['Milch', 'Müsli'], sips: [1, 2] }),
+  c('split', 'Klopapier hängt …', { options: ['Blatt vorne', 'Blatt hinten'], sips: [1, 2] }),
+  c('split', 'Pommes mit …', { options: ['Ketchup', 'Mayo'], sips: [1, 2] }),
+  c('split', 'Duschen: morgens oder abends?', { options: ['Morgens', 'Abends'], sips: [1, 2] }),
+  c('split', 'Beim Schlafen: Fenster auf oder zu?', { options: ['Auf', 'Zu'], sips: [1, 2] }),
+  c('split', 'Socken im Bett?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Sind Spaghetti mit Ketchup ein Verbrechen?', { options: ['Ja', 'Nein'], sips: [1, 2] }),
+  c('split', 'Lieber gegen ein pferdegroßes Huhn kämpfen oder gegen 100 hühnergroße Pferde?', { options: ['1 Riesenhuhn', '100 Minipferde'], sips: [1, 2] }),
+  c('split', 'Lieber nie wieder Bier oder nie wieder Pizza?', { options: ['Kein Bier', 'Keine Pizza'], sips: [1, 2] }),
+  c('split', 'Lieber immer 10 Minuten zu spät oder immer 20 Minuten zu früh?', { options: ['Zu spät', 'Zu früh'], sips: [1, 2] }),
+  c('split', 'Lieber Gedanken lesen oder unsichtbar sein?', { options: ['Gedanken lesen', 'Unsichtbar'], sips: [1, 2] }),
+  c('split', 'Lieber nur noch flüstern oder nur noch schreien?', { options: ['Flüstern', 'Schreien'], sips: [1, 2] }),
+  c('split', 'Lieber 1 Million € sofort oder 10.000 € jeden Monat für immer?', { options: ['1 Million sofort', '10.000 im Monat'], sips: [1, 2] }),
+  c('split', 'Lieber nie mehr Handy oder nie mehr Musik?', { options: ['Kein Handy', 'Keine Musik'], sips: [1, 2] }),
+  c('split', 'Das Kleid von 2015 („The Dress“ – wer es nicht kennt: schnell googeln): Welche Farben hat es?', { options: ['Blau-Schwarz', 'Weiß-Gold'], sips: [1, 2] }),
+  c('split', 'Licht an oder aus?', { options: ['An', 'Aus'], sips: [1, 2], spicy: true }),
+  c('split', 'Beim ersten Date küssen?', { options: ['Klar', 'Auf keinen Fall'], sips: [1, 2], spicy: true }),
 
   // --- Duelle -------------------------------------------------------------
   c('duel', '{p1} gegen {p2}: Schere, Stein, Papier – best of 3. Verlierer trinkt {n}.', { sips: [2, 3] }),

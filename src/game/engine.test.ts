@@ -513,3 +513,31 @@ describe('Bots in echten Räumen', () => {
     expect(g.state.players.filter((p) => p.bot).map((p) => p.name)).toEqual(['Robo']);
   });
 });
+
+describe('Mehrheit gewinnt', () => {
+  function toSplit(g: ReturnType<typeof setup>) {
+    g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
+    g.act({ type: 'start', by: 'p1' });
+    for (let i = 0; i < 2000 && g.state.card!.kind !== 'split'; i++) g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card!.id });
+    return g.state.card!;
+  }
+  it('Minderheit trinkt, Stimmen bleiben bis zur Auflösung geheim', () => {
+    const g = setup(3);
+    const card = toSplit(g);
+    expect(card.options).toHaveLength(2);
+    g.act({ type: 'vote', by: 'p1', cardId: card.id, targetId: '0' });
+    g.act({ type: 'vote', by: 'p2', cardId: card.id, targetId: '0' });
+    expect(Object.values(publicView(g.state).card!.votes!)).toEqual(['', '']);
+    expect(() => g.act({ type: 'vote', by: 'p3', cardId: card.id, targetId: 'p1' })).toThrow();
+    g.act({ type: 'vote', by: 'p3', cardId: card.id, targetId: '1' });
+    expect(g.state.card!.result).toMatchObject({ loserIds: ['p3'], counts: [2, 1] });
+    expect(g.state.players.find((p) => p.id === 'p3')!.stats.sipsDrunk).toBeGreaterThanOrEqual(card.sips);
+  });
+  it('alle einig: niemand trinkt', () => {
+    const g = setup(2);
+    const card = toSplit(g);
+    g.act({ type: 'vote', by: 'p1', cardId: card.id, targetId: '1' });
+    g.act({ type: 'vote', by: 'p2', cardId: card.id, targetId: '1' });
+    expect(g.state.card!.result!.loserIds).toEqual([]);
+  });
+});

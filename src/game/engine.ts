@@ -227,9 +227,11 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
     case 'vote': {
       requirePlaying(s);
       const card = s.card;
-      if (!card || card.id !== action.cardId || card.kind !== 'vote') throw new GameError('Diese Abstimmung ist vorbei.');
+      if (!card || card.id !== action.cardId || !isVoteCard(card)) throw new GameError('Diese Abstimmung ist vorbei.');
       if (card.result) throw new GameError('Die Abstimmung ist schon aufgelöst.');
-      if (!s.players.some((p) => p.id === action.targetId)) throw new GameError('Unbekannter Spieler.');
+      if (card.kind === 'split' ? !['0', '1'].includes(action.targetId) : !s.players.some((p) => p.id === action.targetId)) {
+        throw new GameError(card.kind === 'split' ? 'Unbekannte Antwort.' : 'Unbekannter Spieler.');
+      }
       card.votes = { ...card.votes, [by]: action.targetId };
       if (s.players.every((p) => card.votes?.[p.id])) resolveVote(s, card, ctx);
       return s;
@@ -238,7 +240,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
     case 'revealVotes': {
       requirePlaying(s);
       const card = s.card;
-      if (!card || card.id !== action.cardId || card.kind !== 'vote' || card.result) return state;
+      if (!card || card.id !== action.cardId || !isVoteCard(card) || card.result) return state;
       if (Object.keys(card.votes ?? {}).length === 0) throw new GameError('Es hat noch niemand abgestimmt.');
       resolveVote(s, card, ctx);
       return s;
@@ -596,10 +598,11 @@ export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
   };
   // Geheimer Teil nur für {p1} – die Namen darin tauchen öffentlich nicht auf
   if (template.secret) card.secret = { playerId: players[0].id, text: fill(template.secret, false) };
-  if (card.kind === 'vote') {
+  if (card.kind === 'vote' || card.kind === 'split') {
     card.votes = {};
     card.sips = n || 2;
   }
+  if (card.kind === 'split') card.options = template.options ?? ['Ja', 'Nein'];
   // Was mit dieser Karte endet („bis zur nächsten Karte/Regel“) → Hinweis
   s.notices = [];
   const ending = (s.effects ?? []).filter((e) => e.end === 'nextCard' || (e.end === 'nextRule' && card.kind === 'rule'));
@@ -632,7 +635,34 @@ export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
   return card;
 }
 
+export const isVoteCard = (card: ActiveCard) => card.kind === 'vote' || card.kind === 'split';
+
+/** Mehrheit gewinnt: Die Minderheit trinkt. Gleichstand: alle trinken. Alle einig: niemand. */
+function resolveSplit(s: GameState, card: ActiveCard, ctx: EngineContext) {
+  const entries = Object.entries(card.votes ?? {});
+  const counts: [number, number] = [0, 0];
+  for (const [, choice] of entries) counts[choice === '1' ? 1 : 0]++;
+  const [a, b] = card.options ?? ['A', 'B'];
+  let loserIds: PlayerId[];
+  let text: string;
+  if (counts[0] === counts[1]) {
+    loserIds = entries.map(([id]) => id);
+    text = `Gleichstand bei „${card.text}“ – alle trinken ${sips(card.sips)}.`;
+  } else if (counts[0] === 0 || counts[1] === 0) {
+    loserIds = [];
+    text = `Alle einig bei „${card.text}“ (${counts[0] ? a : b}) – niemand trinkt.`;
+  } else {
+    const minority = counts[0] < counts[1] ? '0' : '1';
+    loserIds = entries.filter(([, c]) => c === minority).map(([id]) => id);
+    text = `Minderheit „${minority === '0' ? a : b}“: ${loserIds.map((id) => playerName(s, id)).join(' & ')} ${loserIds.length > 1 ? 'trinken' : 'trinkt'} ${sips(card.sips)}.`;
+  }
+  card.result = { loserIds, votes: Math.min(...counts), counts };
+  for (const id of loserIds) drink(s, id, card.sips);
+  addFeed(s, ctx, '⚖️', text);
+}
+
 function resolveVote(s: GameState, card: ActiveCard, ctx: EngineContext) {
+  if (card.kind === 'split') return resolveSplit(s, card, ctx);
   const counts = new Map<PlayerId, number>();
   for (const target of Object.values(card.votes ?? {})) counts.set(target, (counts.get(target) ?? 0) + 1);
   const max = Math.max(...counts.values());

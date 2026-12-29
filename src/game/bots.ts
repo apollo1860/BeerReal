@@ -89,6 +89,9 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
 
   // 5. Abstimmungskarte
   const card = s.card;
+  if (card?.kind === 'split' && !card.result && !card.votes?.[me]) {
+    return { type: 'vote', cardId: card.id, targetId: rng() < 0.5 ? '0' : '1' };
+  }
   if (card?.kind === 'vote' && !card.result && !card.votes?.[me]) {
     return { type: 'vote', cardId: card.id, targetId: pick(rng, s.players).id };
   }
@@ -98,7 +101,7 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
     if (mini?.result) {
       mem.seen[mini.id] ??= now;
       if (now - mem.seen[mini.id] > 4000) return { type: 'finishMini', miniId: mini.id };
-    } else if (card && (card.kind !== 'vote' || card.result)) {
+    } else if (card && ((card.kind !== 'vote' && card.kind !== 'split') || card.result)) {
       mem.seen[card.id] ??= now;
       if (now - mem.seen[card.id] > 3000) return { type: 'nextCard', currentCardId: card.id };
     }

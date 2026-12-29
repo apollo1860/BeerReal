@@ -27,6 +27,7 @@ export type CardKind =
   | 'drink'
   | 'task'
   | 'vote'
+  | 'split'
   | 'kmk'
   | 'places'
   | 'neverHaveIEver'
@@ -49,6 +50,8 @@ export interface CardTemplate {
    * seconds fehlt bei Regeln: Die laufen zufällig 3–10 Minuten.
    */
   timer?: { label: string; seconds?: number };
+  /** Nur bei kind === 'split': die zwei Antworten */
+  options?: [string, string];
   /**
    * Gilt über die Karte hinaus – das Spiel merkt sich das und meldet, wenn es
    * vorbei ist. text = was am Ende gemeldet wird (mit {p1} …).
@@ -77,6 +80,8 @@ export interface GameTimer {
 export interface VoteResult {
   loserIds: PlayerId[];
   votes: number;
+  /** Nur bei 'split': Stimmen pro Antwort */
+  counts?: [number, number];
 }
 
 export interface ActiveCard {
@@ -86,8 +91,10 @@ export interface ActiveCard {
   text: string;
   sips: number;
   playerIds: PlayerId[];
-  /** nur bei kind === 'vote': Wähler -> Gewählter */
+  /** vote: Wähler -> Gewählter · split: Wähler -> '0' | '1' (gewählte Antwort) */
   votes?: Record<PlayerId, PlayerId>;
+  /** Nur bei 'split': die zwei Antworten */
+  options?: [string, string];
   result?: VoteResult;
   timerId?: string;
   /** Laufende Nummer der Karte (für „#12“) */
