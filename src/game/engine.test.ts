@@ -307,7 +307,7 @@ describe('Missionen mit und ohne Zielperson', () => {
     const { MISSION_TEMPLATES, missionGroup } = await import('./content/missions');
     let open = 0;
     let targeted = 0;
-    for (let seed = 1; seed <= 400; seed++) {
+    for (let seed = 1; seed <= 3000; seed++) {
       const g = setup(3, seed);
       g.act({ type: 'start', by: 'p1' });
       const s = structuredClone(g.state);
