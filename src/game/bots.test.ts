@@ -1,3 +1,4 @@
+import { ALL_MINI_KINDS } from './minigames';
 import { describe, expect, it, vi } from 'vitest';
 import { BOT_NAMES, botDecide, newBotMemory, type BotMemory } from './bots';
 import { applyAction, createGame } from './engine';
@@ -49,7 +50,7 @@ describe('Bots im Autopiloten', () => {
     const { s, rejected, kinds, cards } = simulate(4, 5, 90);
     expect(rejected).toEqual([]);
     expect(cards).toBeGreaterThan(100);
-    expect([...kinds].sort()).toEqual(['abc', 'glasklar', 'horses', 'imposter', 'timeline']);
+    expect([...kinds].sort()).toEqual([...ALL_MINI_KINDS].sort());
     expect(s.missions.filter((m) => m.status === 'success').length).toBeGreaterThan(0);
     expect(s.missions.filter((m) => m.status === 'failed').length).toBeGreaterThan(0);
     expect(s.missions.filter((m) => m.status === 'expired')).toHaveLength(0);
@@ -69,6 +70,6 @@ describe('Bots im Autopiloten', () => {
     expect(rejected).toEqual([]);
     expect(cards).toBeGreaterThan(50);
     expect(kinds.has('imposter')).toBe(false);
-    expect(kinds.size).toBe(4);
+    expect(kinds.size).toBe(ALL_MINI_KINDS.length - 1);
   });
 });

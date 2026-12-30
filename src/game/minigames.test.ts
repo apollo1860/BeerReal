@@ -5,6 +5,7 @@ import { buildRace, betWon, possibleGain } from './minigames/horses';
 import { seededRng } from './random';
 import {
   type AbcMini,
+  type ChallengeMini,
   type Action,
   type EngineContext,
   type GameState,
@@ -350,5 +351,60 @@ describe('Angebote während Mini-Runden', () => {
 
     g.advance(left + 1000);
     expect(g.state.offers[0].round).toBe(2); // jetzt läuft die Zeit wieder
+  });
+});
+
+describe('Geschicklichkeit (alle gleichzeitig)', () => {
+  it('Addieren: wer am weitesten daneben liegt, trinkt; der Beste verteilt', () => {
+    const g = setup(3);
+    const m = (g.start('addition') as unknown as ChallengeMini);
+    expect(m.puzzle.kind).toBe('addition');
+    const sum = (m.puzzle as { nums: number[] }).nums.reduce((a, b) => a + b, 0);
+    g.move('p1', { a: 'submit', value: sum });
+    g.move('p2', { a: 'submit', value: sum + 3 });
+    // Werte bleiben bis zur Auflösung geheim
+    expect(Object.values((publicView(g.state).mini as typeof m).answers)).toEqual([0, 0]);
+    expect((viewFor(g.state, 'p2').mini as typeof m).answers.p2).toBe(sum + 3);
+    expect(() => g.move('p2', { a: 'submit', value: sum })).toThrow('schon');
+    const before = g.sips('p3');
+    g.move('p3', { a: 'submit', value: sum - 20 });
+    expect(g.state.mini!.result!.sips).toEqual({ p3: 3 });
+    expect(g.state.mini!.result!.give).toEqual({ p1: 2 });
+    expect(g.sips('p3')).toBe(before + 3);
+  });
+
+  it('der Letzte hat eine Frist, danach zählt „nichts abgegeben“ als schlechtestes Ergebnis', () => {
+    const g = setup(3);
+    const m = (g.start('timestop') as unknown as ChallengeMini);
+    const target = (m.puzzle as { target: number }).target;
+    g.move('p1', { a: 'submit', value: target + 0.1 });
+    g.move('p2', { a: 'submit', value: target + 0.5 });
+    expect(g.state.mini!.result).toBeUndefined();
+    g.advance(31_000);
+    expect(g.state.mini!.result!.sips).toEqual({ p3: 3 });
+  });
+
+  it('Memory: schnellste Zeit gewinnt, Bierglas & Geld haben gültige Aufgaben', () => {
+    const g = setup(2);
+    const m = (g.start('memory') as unknown as ChallengeMini);
+    expect((m.puzzle as { deck: string[] }).deck).toHaveLength(16);
+    g.move('p1', { a: 'submit', value: 31.5 });
+    g.move('p2', { a: 'submit', value: 48 });
+    expect(g.state.mini!.result!.sips).toEqual({ p2: 3 });
+    g.act({ type: 'finishMini', by: 'p1', miniId: g.state.mini!.id });
+    const beer = (g.start('beerfill') as unknown as ChallengeMini).puzzle as { target: number };
+    expect(beer.target).toBeGreaterThanOrEqual(0.1);
+    expect(beer.target).toBeLessThanOrEqual(0.89);
+    const money = (setup(2).start('money') as unknown as ChallengeMini).puzzle as { coins: number[] };
+    expect(money.coins.reduce((a, b) => a + b, 0)).toBeLessThan(2000);
+  });
+
+  it('alle gleich gut: niemand trinkt', () => {
+    const g = setup(2);
+    const m = (g.start('beerfill') as unknown as ChallengeMini);
+    const t = (m.puzzle as { target: number }).target;
+    g.move('p1', { a: 'submit', value: t });
+    g.move('p2', { a: 'submit', value: t });
+    expect(g.state.mini!.result!.sips).toEqual({});
   });
 });

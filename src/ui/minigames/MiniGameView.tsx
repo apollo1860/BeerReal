@@ -2,6 +2,7 @@ import { miniInfo } from '../../game/minigames';
 import type { MiniGame } from '../../game/types';
 import { Shutter } from '../Brand';
 import { AbcView } from './Abc';
+import { ChallengeView } from './Challenge';
 import { GlasklarView } from './Glasklar';
 import { HorsesView } from './Horses';
 import { ImposterView } from './Imposter';
@@ -47,5 +48,7 @@ function Body(props: MiniProps) {
       return <TimelineView {...props} mini={mini} />;
     case 'horses':
       return <HorsesView {...props} mini={mini} />;
+    default:
+      return <ChallengeView {...props} mini={mini} />;
   }
 }

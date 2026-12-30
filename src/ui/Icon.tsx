@@ -148,6 +148,7 @@ const P: Record<string, ReactNode> = {
   camera: <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />,
   image: <path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM3 16l5-5 5 5M13 14l3-3 5 5M15.5 8.5h.01" />,
   scale: <path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z" />,
+  plus: <path d="M12 5v14M5 12h14" />,
   door: <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18M15 12h.01" />,
   ballot: (
     <>
@@ -381,6 +382,7 @@ const EMOJI: Record<string, IconName> = {
   '🐔': 'chicken',
   '🎯': 'target',
   '🚪': 'door',
+  '➕': 'plus',
   '⚖️': 'scale',
   '📷': 'camera',
   '📸': 'camera',

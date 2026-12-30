@@ -25,6 +25,7 @@ Trinkspiel für **mindestens 2 Spieler**, jede*r mit dem eigenen Handy im selben
   - **Glasklar** 🥛 (aus `Glasklar`): Eine „Nenne ein …“-Frage. Je naheliegender die Antwort, desto voller das Glas (gleiche Antworten füllen extra, „Nichts passt“ = 3). Die Antworten werden erst geladen, wenn eine Frage aus der Kategorie dran ist (`public/glasklar/`).
   - **Früher oder Später** 🎵 (aus `Fr-her-oder-Sp-ter`): 5 Lieder, die Musik läuft beim Host (Ausschnitt von Deezer bzw. iTunes). Alle tippen, ob das Lied früher oder später erschien als das davor – wer falsch liegt, trinkt einen Schluck.
   - **Drinkico Pferderennen** 🏇 (aus `Drinkico`): Wette auf Sieg, Top 3 oder Letzter mit 1–5 Schlücken Einsatz. Das Rennen läuft auf allen Handys gleich. Gewonnen → Einsatz × Quote verteilen (max. 20), verloren → Einsatz trinken.
+  - **Geschicklichkeit** (aus `Wheel of Misfortune`, aber alle spielen gleichzeitig auf dem eigenen Handy): **Addieren** ➕ (12 s eine Rechnung sehen, dann das Ergebnis tippen), **Geld zählen** 🤑 (12 s Münzen sehen, dann den Betrag tippen), **Memory** 🃏 (8 Paare so schnell wie möglich), **Bierglas füllen** 🍺 (blind genau die Zielmenge einschenken), **Time Stop** ⏱ (blind genau bei der Zielzeit stoppen). Die Werte bleiben bis zur Auflösung geheim. Wer am weitesten daneben liegt (bzw. am langsamsten ist), trinkt 3, der Beste verteilt 2; sind alle gleich gut, trinkt niemand. Sind alle bis auf einen fertig, hat der Letzte noch 30 s (Memory: 60 s), danach zählt „nichts abgegeben“ als schlechtestes Ergebnis.
 - **Verteilen**: Wer Schlücke verteilen darf, macht das direkt in der App. Am Ende gibt es eine Statistik mit Awards.
 - **Einstellungen** in der Lobby: Tempo (chillig / normal / chaos), Missionen & Angebote an/aus, Spicy-Inhalte an/aus, Mini-Runden einzeln an/aus.
 
@@ -79,7 +80,7 @@ src/game/            Spiellogik (reines TypeScript, ohne UI)
   view.ts            Was ein Spieler sehen darf (fremde Missionen werden ausgeblendet)
   content/           Karten, geheime Missionen, Angebote (hier neue Inhalte ergänzen)
                      sowie die Inhalte der Mini-Runden (Imposter-Fragen, A–Z-Kategorien, Lieder, Glasklar-Katalog)
-  minigames/         Mini-Runden: Ablauf (index.ts), Glasklar-Suche/-Wertung, Pferderennen
+  minigames/         Mini-Runden: Ablauf (index.ts), Glasklar-Suche/-Wertung, Pferderennen, Geschicklichkeit (challenge.ts)
   bots.ts            Entscheidungen der Bots für den Testmodus
 src/net/
   types.ts           GameBackend / RoomConnection – das Interface für die UI

@@ -1,4 +1,5 @@
 import { buildRace } from './minigames/horses';
+import { solution } from './minigames/challenge';
 import { glasklarQuestionIfLoaded } from './minigames/glasklarData';
 import { pick, randInt, shuffle } from './random';
 import type { ClientAction, GameState, MiniMove, PlayerId } from './types';
@@ -82,7 +83,7 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
   // 4. Mini-Runde
   const mini = s.mini;
   if (mini && !mini.result) {
-    const move = miniDecision(s, me, isHost, rng);
+    const move = miniDecision(s, me, isHost, rng, now);
     if (move) return { type: 'mini', miniId: mini.id, move };
     return null;
   }
@@ -109,7 +110,14 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
   return null;
 }
 
-function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => number): MiniMove | null {
+/** Fester Zufallswert pro Bot und Runde (0..1), damit ein Bot nicht bei jedem Schritt neu würfelt. */
+function botSeed(me: PlayerId, roundId: string): number {
+  let h = 2166136261;
+  for (const ch of `${me}|${roundId}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 10000) / 10000;
+}
+
+function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => number, now: number): MiniMove | null {
   const m = s.mini!;
   switch (m.kind) {
     case 'imposter':
@@ -141,6 +149,28 @@ function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => nu
       if (m.phase !== 'bet' || m.bets[me]) return null;
       const keys = shuffle(rng, Object.keys(m.odds));
       return { a: 'bet', pick: keys[0], stake: randInt(rng, 1, 5) };
+    }
+    default: {
+      if (m.phase !== 'play' || typeof m.answers[me] === 'number') return null;
+      const p = m.puzzle;
+      // Bots brauchen so lange wie Menschen: erst nach dieser Zeit abgeben
+      const r = botSeed(me, m.id);
+      const elapsed = (now - m.startedAt) / 1000;
+      const needs = { addition: 15 + r * 10, money: 15 + r * 10, memory: 25 + r * 45, beerfill: 4 + r * 8, timestop: (p.kind === 'timestop' ? p.target : 0) + 2 + r * 4 }[p.kind];
+      if (elapsed < needs) return null;
+      const noise = (spread: number) => (rng() - 0.5) * 2 * spread;
+      switch (p.kind) {
+        case 'addition':
+          return { a: 'submit', value: solution(p) + Math.round(noise(12)) };
+        case 'money':
+          return { a: 'submit', value: Math.max(0, solution(p) + Math.round(noise(300))) };
+        case 'memory':
+          return { a: 'submit', value: Math.round(elapsed * 10) / 10 };
+        case 'beerfill':
+          return { a: 'submit', value: Math.min(1, Math.max(0, p.target + noise(0.25))) };
+        case 'timestop':
+          return { a: 'submit', value: Math.max(0, p.target + noise(1.5)) };
+      }
     }
   }
 }

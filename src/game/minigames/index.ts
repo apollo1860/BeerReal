@@ -6,6 +6,7 @@ import { pick, randInt, shuffle } from '../random';
 import {
   GameError,
   type AbcMini,
+  type ChallengeMini,
   type EngineContext,
   type GameState,
   type GlasklarMini,
@@ -20,6 +21,7 @@ import {
   type TimelineMini,
 } from '../types';
 import { GLASKLAR_CONFIG, computeFills, drinkSips } from './glasklar';
+import { CHALLENGE_CONFIG, cleanValue, formatDiff, isChallengeKind, makePuzzle, rankChallenge } from './challenge';
 import { MAX_STAKE, betLabel, betWon, buildRace, drawHorses, possibleGain } from './horses';
 
 /**
@@ -41,6 +43,11 @@ export const MINI_GAMES: MiniInfo[] = [
   { kind: 'glasklar', name: 'Glasklar', icon: '🥛', tagline: 'Je offensichtlicher die Antwort, desto voller das Glas.', minPlayers: 2 },
   { kind: 'timeline', name: 'Früher oder Später', icon: '🎵', tagline: 'Erschien das Lied früher oder später als das davor?', minPlayers: 2 },
   { kind: 'horses', name: 'Drinkico Pferderennen', icon: '🏇', tagline: 'Wetten, zuschauen, trinken.', minPlayers: 2 },
+  { kind: 'addition', name: 'Addieren', icon: '➕', tagline: '12 Sekunden Zahlen sehen, dann das Ergebnis tippen.', minPlayers: 2 },
+  { kind: 'money', name: 'Geld zählen', icon: '🤑', tagline: '12 Sekunden Münzen sehen, dann den Betrag tippen.', minPlayers: 2 },
+  { kind: 'memory', name: 'Memory', icon: '🃏', tagline: 'Alle Paare finden – wer am längsten braucht, trinkt.', minPlayers: 2 },
+  { kind: 'beerfill', name: 'Bierglas füllen', icon: '🍺', tagline: 'Blind genau die Zielmenge einschenken.', minPlayers: 2 },
+  { kind: 'timestop', name: 'Time Stop', icon: '⏱', tagline: 'Blind genau bei der Zielzeit stoppen.', minPlayers: 2 },
 ];
 
 export const ALL_MINI_KINDS: MiniKind[] = MINI_GAMES.map((m) => m.kind);
@@ -177,6 +184,14 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
       } satisfies TimelineMini;
       break;
     }
+    case 'addition':
+    case 'money':
+    case 'memory':
+    case 'beerfill':
+    case 'timestop': {
+      mini = { ...base, kind, phase: 'play', puzzle: makePuzzle(kind, ctx.rng), answers: {}, lastCallAt: null } satisfies ChallengeMini;
+      break;
+    }
     case 'horses': {
       const drawn = drawHorses(ctx.rng);
       mini = {
@@ -224,7 +239,68 @@ export function miniMove(s: GameState, ctx: EngineContext, h: MiniHelpers, by: P
       return timelineMove(s, ctx, h, mini, by, move, requireHost);
     case 'horses':
       return horsesMove(s, ctx, mini, by, move, requireHost);
+    default:
+      return challengeMove(s, ctx, h, mini, by, move, requireHost);
   }
+}
+
+// ---------------------------------------------------------------- Geschicklichkeit (alle gleichzeitig)
+
+function challengeMove(
+  s: GameState,
+  ctx: EngineContext,
+  h: MiniHelpers,
+  m: ChallengeMini,
+  by: PlayerId,
+  move: MiniMove,
+  requireHost: () => void,
+) {
+  switch (move.a) {
+    case 'submit': {
+      if (m.phase !== 'play') throw new GameError('Die Runde ist schon aufgelöst.');
+      if (typeof m.answers[by] === 'number') throw new GameError('Du hast schon abgegeben.');
+      const value = cleanValue(m.kind, move.value);
+      if (value === null) invalid();
+      m.answers[by] = value;
+      checkChallenge(s, ctx, h, m);
+      return;
+    }
+    case 'resolve':
+      requireHost();
+      if (m.phase !== 'play') return;
+      if (Object.keys(m.answers).length === 0) throw new GameError('Es ist noch niemand fertig.');
+      resolveChallenge(s, ctx, h, m);
+      return;
+    default:
+      invalid();
+  }
+}
+
+function checkChallenge(s: GameState, ctx: EngineContext, h: MiniHelpers, m: ChallengeMini) {
+  const missing = s.players.filter((p) => typeof m.answers[p.id] !== 'number');
+  if (missing.length === 0) return resolveChallenge(s, ctx, h, m);
+  if (missing.length === 1 && s.players.length > 1 && m.lastCallAt === null) {
+    const seconds = m.kind === 'memory' ? CHALLENGE_CONFIG.memoryLastCallSeconds : CHALLENGE_CONFIG.lastCallSeconds;
+    m.lastCallAt = ctx.now + seconds * 1000;
+  }
+}
+
+function resolveChallenge(s: GameState, ctx: EngineContext, h: MiniHelpers, m: ChallengeMini) {
+  m.phase = 'result';
+  const ranking = rankChallenge(
+    m,
+    s.players.map((p) => p.id),
+  );
+  const sips = Object.fromEntries(ranking.losers.map((id) => [id, CHALLENGE_CONFIG.loserSips]));
+  const give = Object.fromEntries(ranking.winners.map((id) => [id, CHALLENGE_CONFIG.winnerGives]));
+  const best = ranking.rows[0];
+  let text: string;
+  if (ranking.winners.length === 0) text = 'Alle gleich gut – niemand trinkt.';
+  else {
+    const names = ranking.winners.map((id) => h.name(s, id)).join(' & ');
+    text = `${names} ${m.kind === 'memory' ? 'war am schnellsten' : 'war am nächsten dran'}${best.diff !== null ? ` (${formatDiff(m.kind, best.diff)})` : ''}.`;
+  }
+  finish(s, ctx, h, m, { sips, give, text });
 }
 
 function invalid(): never {
@@ -485,6 +561,7 @@ export function miniTickDue(s: GameState, now: number): boolean {
   if (m.kind === 'abc') return m.endsAt <= now;
   if (m.kind === 'glasklar') return m.lastCallAt !== null && m.lastCallAt <= now;
   if (m.kind === 'horses') return m.phase === 'race' && (m.raceEndsAt ?? Infinity) <= now;
+  if (isChallengeKind(m.kind)) return m.phase === 'play' && (m as ChallengeMini).lastCallAt !== null && (m as ChallengeMini).lastCallAt! <= now;
   return false;
 }
 
@@ -494,6 +571,7 @@ export function miniTick(s: GameState, ctx: EngineContext, h: MiniHelpers) {
   if (m.kind === 'abc') resolveAbc(s, ctx, h, m);
   else if (m.kind === 'glasklar') resolveGlasklar(s, ctx, h, m);
   else if (m.kind === 'horses') resolveHorses(s, ctx, h, m);
+  else if (isChallengeKind(m.kind)) resolveChallenge(s, ctx, h, m as ChallengeMini);
 }
 
 function finish(s: GameState, ctx: EngineContext, h: MiniHelpers, m: MiniGame, result: MiniResult, applySips = true) {
@@ -543,6 +621,10 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
     case 'horses':
       delete m.bets[id];
       if (m.phase === 'bet' && s.players.length > 0 && s.players.every((p) => m.bets[p.id])) startRace(m, ctx);
+      return;
+    default:
+      delete m.answers[id];
+      if (m.phase === 'play' && s.players.length > 0) checkChallenge(s, ctx, h, m);
       return;
   }
 }

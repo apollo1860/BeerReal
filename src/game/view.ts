@@ -46,6 +46,9 @@ export function publicMini(m: MiniGame | null | undefined): MiniGame | null {
     }
     case 'horses':
       return m.phase === 'bet' ? { ...m, seed: 0, bets: maskValues(m.bets) } : m;
+    default:
+      // Abgegebene Werte bleiben geheim (0 = abgegeben)
+      return { ...m, answers: Object.fromEntries(Object.keys(m.answers).map((k) => [k, 0])) };
   }
 }
 
@@ -75,8 +78,11 @@ export function privateMini(m: MiniGame | null | undefined, me: PlayerId, hostId
     }
     case 'horses':
       return m.phase === 'bet' && m.bets[me] ? { id: m.id, bets: { [me]: m.bets[me] } } : null;
-    default:
+    case 'imposter':
+    case 'abc':
       return null;
+    default:
+      return typeof m.answers[me] === 'number' ? { id: m.id, answers: { [me]: m.answers[me] } } : null;
   }
 }
 

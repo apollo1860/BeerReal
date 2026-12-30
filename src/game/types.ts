@@ -224,7 +224,9 @@ export interface Settings {
 // Mini-Runden (eigene Spiele, die zwischendurch eine Runde lang laufen)
 // ---------------------------------------------------------------------------
 
-export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses';
+export type ChallengeKind = 'addition' | 'money' | 'memory' | 'beerfill' | 'timestop';
+
+export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | ChallengeKind;
 
 export interface MiniResult {
   /** Wer trinkt wie viel */
@@ -328,7 +330,26 @@ export interface HorsesMini extends MiniBase {
   order?: number[];
 }
 
-export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini;
+/** Aufgabe einer Geschicklichkeits-Runde (für alle gleich) */
+export type ChallengePuzzle =
+  | { kind: 'addition'; nums: number[] }
+  | { kind: 'money'; coins: number[] }
+  | { kind: 'memory'; deck: string[] }
+  | { kind: 'beerfill'; target: number }
+  | { kind: 'timestop'; target: number };
+
+/** Alle spielen gleichzeitig auf dem eigenen Handy und schicken einen Wert ab. */
+export interface ChallengeMini extends MiniBase {
+  kind: ChallengeKind;
+  phase: 'play' | 'result';
+  puzzle: ChallengePuzzle;
+  /** Abgegebene Werte – öffentlich verdeckt bis zur Auflösung */
+  answers: Record<PlayerId, number>;
+  /** Sobald alle bis auf einen fertig sind: Frist für den Letzten */
+  lastCallAt: number | null;
+}
+
+export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini;
 
 export type MiniMove =
   | { a: 'answer'; text: string }
@@ -342,7 +363,8 @@ export type MiniMove =
   | { a: 'guess'; guess: TimelineGuess }
   | { a: 'next' }
   | { a: 'bet'; pick: string; stake: number }
-  | { a: 'race' };
+  | { a: 'race' }
+  | { a: 'submit'; value: number };
 
 export type Phase = 'lobby' | 'playing' | 'ended';
 
