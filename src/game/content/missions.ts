@@ -101,5 +101,15 @@ function NEW_MISSIONS(): MissionTemplate[] {
     ...both('water', 'Bring {t} dazu, freiwillig ein Glas Wasser zu trinken.', 'Bring jemanden dazu, freiwillig ein Glas Wasser zu trinken.', { ...HARD, proof: 'Foto zeigen' }),
     ...solo('silence', 'Schaff es, dass die ganze Runde 10 Sekunden lang still ist.', { ...HARD, proof: 'Video zeigen' }),
     ...both('handshake', 'Erfinde mit {t} einen eigenen Handschlag und macht ihn zweimal.', 'Erfinde mit jemandem einen eigenen Handschlag und macht ihn zweimal.', { ...HARD, proof: 'Video zeigen' }),
+    // Bewegung
+    ...solo('circle-twice', 'Geh zweimal hintereinander einmal komplett um etwas herum, das mindestens 1 m lang ist (Tisch, Sofa, Auto …) – ohne dass jemand fragt, was du machst.', { ...EASY, proof: 'Zeuge' }),
+    ...solo('squats', 'Mach unbemerkt 10 Kniebeugen – z. B. „beim Schuhebinden“ oder hinter dem Sofa.', { ...EASY, proof: 'Zeuge' }),
+    ...solo('stand-on-seat', 'Steig auf eine Sitzgelegenheit und bleib 5 Sekunden oben – mit einer guten Ausrede.', { ...EASY, proof: 'Zeuge' }),
+    ...solo('four-walls', 'Berühre unauffällig alle vier Wände des Raums, in dem ihr gerade seid – innerhalb von 5 Minuten nach der ersten Wand.', { ...EASY, proof: 'Zeuge' }),
+    ...solo('walk-backwards', 'Lauf 30 Sekunden lang rückwärts herum, ohne dass es jemand anspricht.', { ...MEDIUM, proof: 'Zeuge' }),
+    ...solo('fetch-everyone', 'Hol jeder Person in der Runde einmal etwas (Getränk, Snack, Serviette …).', { ...MEDIUM, proof: 'Zeuge' }),
+    ...solo('switch-seats', 'Wechsle innerhalb von 10 Minuten dreimal den Sitzplatz, ohne dass jemand fragt, warum.', { ...MEDIUM, proof: 'Zeuge' }),
+    ...both('arm-wrestle', 'Bring {t} dazu, mit dir eine Runde Armdrücken oder Daumencatchen zu machen.', 'Bring jemanden dazu, mit dir eine Runde Armdrücken oder Daumencatchen zu machen.', { ...MEDIUM, proof: 'Zeuge' }),
+    ...solo('jump-ten', 'Spring 10-mal auf der Stelle, ohne dass jemand nachfragt.', { ...MEDIUM, proof: 'Zeuge' }),
   ];
 }
