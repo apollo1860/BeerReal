@@ -155,7 +155,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('vote', 'Wer würde sein Kind am ehesten Gucci nennen?', { sips: [2, 3], group: 'baby-name' }),
   c('vote', 'Wer würde sein Kind am ehesten Legolas nennen?', { sips: [2, 3], group: 'baby-name' }),
   c('vote', 'Wer ist am handysüchtigsten?', { sips: [2, 3] }),
-  c('vote', 'Wer ist am ralligsten?', { sips: [2, 3] }),
+  c('vote', 'Wer ist am ralligsten?', { sips: [2, 3], spicy: true }),
   c('vote', 'Wessen Lache ist am leichtesten wiederzuerkennen?', { sips: [2, 3] }),
   c('vote', 'Wer trinkt am wenigsten Wasser?', { sips: [2, 3] }),
   c('vote', 'Wer verträgt am meisten Alkohol?', { sips: [2, 3] }),
