@@ -882,6 +882,7 @@ export function issueOffer(s: GameState, ctx: EngineContext): Offer | null {
     templateId: template.id,
     text: template.text,
     ...(template.fail ? { fail: template.fail } : {}),
+    ...(template.copy ? { copy: template.copy } : {}),
     targetIds: [],
     reward: randRange(ctx.rng, template.reward),
     playerId: player.id,

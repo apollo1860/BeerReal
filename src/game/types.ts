@@ -169,6 +169,8 @@ export interface OfferTemplate {
   spicy?: boolean;
   /** Eigener Ausgang bei „nicht geschafft“: du trinkst self, alle anderen others */
   fail?: { self: number; others: number };
+  /** Text zum Kopieren (z. B. ein KI-Prompt) */
+  copy?: string;
 }
 
 export type OfferStatus = 'pending' | 'accepted' | 'done' | 'chickened' | 'vanished';
@@ -191,6 +193,8 @@ export interface Offer {
   resolvedAt?: number;
   /** Eigener Ausgang bei „nicht geschafft“ (sonst trinkt man die Belohnung selbst) */
   fail?: { self: number; others: number };
+  /** Text zum Kopieren (z. B. ein KI-Prompt) */
+  copy?: string;
 }
 
 // ---------------------------------------------------------------------------

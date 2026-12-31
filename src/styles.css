@@ -3204,3 +3204,23 @@ input:not([type='checkbox']):focus {
   margin-top: 12px;
   text-align: center;
 }
+
+.copy-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px dashed var(--line);
+  margin: 6px 0;
+}
+.copy-box p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.copy-box .btn {
+  align-self: flex-start;
+}

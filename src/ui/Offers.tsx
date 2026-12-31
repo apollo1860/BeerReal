@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { playerName, sips } from '../game/engine';
 import type { ClientAction, Offer, PlayerView } from '../game/types';
 import { Notification } from './Brand';
@@ -19,6 +20,7 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
           right={<Timer offer={offer} now={now} paused={paused} full />}
         />
         <p className="offer-text">{offer.text}</p>
+      {offer.copy && <CopyBox text={offer.copy} />}
         <p className="reward">
           Belohnung: {sips(offer.reward)} verteilen
           {offer.fail && ` · Nicht geschafft: du trinkst ${sips(offer.fail.self)}${offer.fail.others ? `, alle anderen ${sips(offer.fail.others)}` : ''}`}
@@ -42,6 +44,7 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
         <span><Ico e="🤝" /> Angenommen – jetzt durchziehen!</span>
       </div>
       <p className="offer-text">{offer.text}</p>
+      {offer.copy && <CopyBox text={offer.copy} />}
       <p className="reward">
         {offer.fail
           ? `Geschafft: ${sips(offer.reward)} verteilen. Nicht geschafft: du trinkst ${sips(offer.fail.self)}${offer.fail.others ? `, alle anderen ${sips(offer.fail.others)}` : ''}.`
@@ -84,5 +87,31 @@ export function OpenOffers({ view, now, paused }: { view: PlayerView; now: numbe
         ))}
       </ul>
     </section>
+  );
+}
+
+function CopyBox({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setDone(true);
+    setTimeout(() => setDone(false), 2000);
+  };
+  return (
+    <div className="copy-box">
+      <p>„{text}“</p>
+      <button className="btn small" onClick={copy}>
+        {done ? '✓ Kopiert' : 'Prompt kopieren'}
+      </button>
+    </div>
   );
 }

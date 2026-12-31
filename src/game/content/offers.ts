@@ -44,5 +44,8 @@ export const OFFER_TEMPLATES: OfferTemplate[] = [
   o('Erkläre einen Filmtitel, den {t} dir ins Ohr flüstert, nur durch Zeichnen auf dem Whiteboard – keine Worte, keine Buchstaben. Wer ihn errät, darf zusätzlich 2 verteilen.', [2, 2]),
   o('Zeichne auf dem Whiteboard in 20 Sekunden mindestens 15 Bierflaschen. Die Runde zählt nach.', [3, 3]),
   o('Schreib in die Notizen (📝 oben) mit Uhrzeit, wer als Nächstes aufs Klo geht – mindestens 3 Minuten bevor es passiert. Liegst du richtig, zeig die Notiz und verteil 2. Liegst du falsch, trinkst du 1.', [2, 2], { fail: { self: 1, others: 0 } }),
+  o('Blinde Präsentation: Lass dir von ChatGPT oder Claude mit dem Prompt unten eine PowerPoint erstellen und präsentier sie direkt vor der Runde – ohne sie vorher anzuschauen. Du darfst nicht aus der Rolle fallen.', [3, 4], {
+    copy: 'Erstelle eine PowerPoint aus 10 Slides zu einem fiktiven und völlig abstrusen Thema, das ich gleich vor Freunden vorstellen muss, ohne Ahnung zu haben, was kommt. Spoiler mich nicht!',
+  }),
   o('Die Runde nennt ein zufälliges Datum. Such in deiner Galerie das Foto, das am nächsten dran ist, und stellt es mit der BeerReal-Kamera nach – dann in der Gruppe teilen.', [2, 3]),
 ];
