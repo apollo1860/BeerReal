@@ -101,7 +101,7 @@ function NEW_MISSIONS(): MissionTemplate[] {
     ...both('water', 'Bring {t} dazu, freiwillig ein Glas Wasser zu trinken.', 'Bring jemanden dazu, freiwillig ein Glas Wasser zu trinken.', { ...HARD, proof: 'Foto zeigen' }),
     ...solo('silence', 'Schaff es, dass die ganze Runde 10 Sekunden lang still ist.', { ...HARD, proof: 'Video zeigen' }),
     ...both('handshake', 'Erfinde mit {t} einen eigenen Handschlag und macht ihn zweimal.', 'Erfinde mit jemandem einen eigenen Handschlag und macht ihn zweimal.', { ...HARD, proof: 'Video zeigen' }),
-    ...solo('only-yes', 'Sag 5 Minuten lang nur „Ja“ – egal, was man dich fragt oder zu dir sagt. Wann du anfängst, bestimmst du selbst: Starte den Timer, sobald du bereit bist. Du hast nur einen Versuch.', { ...HARD, proof: 'Timer zeigen', selfTimer: 300 }),
+    ...solo('only-yes', 'Sag 5 Minuten lang nur „Ja“ – egal, was man dich fragt oder zu dir sagt. Wann du anfängst, bestimmst du selbst – starte dafür den Timer, wenn du so weit bist. Du hast nur einen Versuch.', { ...HARD, proof: 'Timer zeigen', selfTimer: 300 }),
     // Bewegung
     ...solo('circle-twice', 'Geh zweimal hintereinander einmal komplett um etwas herum, das mindestens 1 m lang ist (Tisch, Sofa, Auto …) – ohne dass jemand fragt, was du machst.', { ...EASY, proof: 'Zeuge' }),
     ...solo('squats', 'Mach unbemerkt 10 Kniebeugen – z. B. „beim Schuhebinden“ oder hinter dem Sofa.', { ...EASY, proof: 'Zeuge' }),

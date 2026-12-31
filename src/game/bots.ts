@@ -65,7 +65,7 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
       // Missionen mit eigenem Timer: erst starten, dann nach Ablauf melden
       if (mission.selfTimer && plan.outcome === 'success') {
         if (!mission.selfTimerStartedAt) return { type: 'startMissionTimer', missionId: mission.id };
-        if (now < mission.selfTimerStartedAt + mission.selfTimer * 1000) return null;
+        if (now < mission.selfTimerStartedAt + (mission.timerSeconds ?? mission.selfTimer) * 1000) return null;
       }
       return { type: 'resolveMission', missionId: mission.id, success: plan.outcome === 'success' };
     }

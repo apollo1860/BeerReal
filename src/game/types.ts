@@ -119,7 +119,7 @@ export interface MissionTemplate {
   spicy?: boolean;
   /** Varianten derselben Mission teilen sich eine Gruppe – pro Spiel kommt nur eine davon. */
   group?: string;
-  /** Eigener Timer in Sekunden: Man startet ihn selbst, wann man will – nur ein Versuch. */
+  /** Feste Timer-Dauer in Sekunden (nur ein Versuch). Ohne: Dauer frei wählbar, beliebig oft. */
   selfTimer?: number;
 }
 
@@ -139,10 +139,11 @@ export interface SecretMission {
   deadline: number | null;
   status: MissionStatus;
   resolvedAt?: number;
-  /** Eigener Timer (Sekunden), den man selbst startet */
+  /** Feste Timer-Dauer (Sekunden), nur ein Versuch – sonst frei wählbar */
   selfTimer?: number;
-  /** Wann der eigene Timer gestartet wurde (nur einmal möglich) */
+  /** Eigener Timer: wann gestartet und wie lange (privat, nur für den Spieler) */
   selfTimerStartedAt?: number;
+  timerSeconds?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -439,7 +440,8 @@ export type ClientAction =
   /** Antippen: starten, anhalten oder weiterlaufen lassen */
   | { type: 'toggleTimer'; timerId: string }
   | { type: 'resolveMission'; missionId: string; success: boolean }
-  | { type: 'startMissionTimer'; missionId: string }
+  | { type: 'startMissionTimer'; missionId: string; seconds?: number }
+  | { type: 'stopMissionTimer'; missionId: string }
   | { type: 'respondOffer'; offerId: string; accept: boolean }
   | { type: 'completeOffer'; offerId: string; done: boolean }
   | { type: 'distribute'; distributionId: string; allocation: Record<PlayerId, number> }

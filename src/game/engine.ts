@@ -250,19 +250,29 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       const mission = s.missions.find((m) => m.id === action.missionId);
       if (!mission || mission.playerId !== by) throw new GameError('Mission nicht gefunden.');
       if (mission.status !== 'active') throw new GameError('Diese Mission ist schon vorbei.');
-      if (!mission.selfTimer) throw new GameError('Diese Mission hat keinen Timer.');
-      if (mission.selfTimerStartedAt) throw new GameError('Der Timer läuft schon – du hast nur einen Versuch.');
+      if (mission.selfTimer) {
+        if (mission.selfTimerStartedAt) throw new GameError('Der Timer lief schon – du hast nur einen Versuch.');
+        mission.timerSeconds = mission.selfTimer;
+      } else {
+        const seconds = Math.round(action.seconds ?? 0);
+        if (!(seconds >= 10 && seconds <= 3600)) throw new GameError('Wähle eine Dauer zwischen 10 Sekunden und 60 Minuten.');
+        mission.timerSeconds = seconds;
+      }
       mission.selfTimerStartedAt = ctx.now;
+      return s;
+    }
+    case 'stopMissionTimer': {
+      const mission = s.missions.find((m) => m.id === action.missionId);
+      if (!mission || mission.playerId !== by) throw new GameError('Mission nicht gefunden.');
+      if (mission.selfTimer) throw new GameError('Bei dieser Mission hast du nur einen Versuch.');
+      delete mission.selfTimerStartedAt;
+      delete mission.timerSeconds;
       return s;
     }
     case 'resolveMission': {
       const mission = s.missions.find((m) => m.id === action.missionId);
       if (!mission || mission.playerId !== by) throw new GameError('Mission nicht gefunden.');
       if (mission.status !== 'active') throw new GameError('Diese Mission ist schon vorbei.');
-      if (action.success && mission.selfTimer) {
-        const end = (mission.selfTimerStartedAt ?? Infinity) + mission.selfTimer * 1000;
-        if (ctx.now < end) throw new GameError(mission.selfTimerStartedAt ? 'Der Timer läuft noch.' : 'Starte erst den Timer.');
-      }
       mission.resolvedAt = ctx.now;
       if (action.success) {
         mission.status = 'success';

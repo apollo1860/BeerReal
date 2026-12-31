@@ -91,11 +91,11 @@ export function SecretMissionPanel({ mission, now, send, onCollapse, isNew, onRe
         )}
       </div>
 
-      {mission.selfTimer && <SelfTimer mission={mission} now={now} send={send} />}
+      <SelfTimer mission={mission} now={now} send={send} />
 
       {confirming === null ? (
         <div className="row">
-          <button className="btn" disabled={!selfTimerDone(mission, now)} onClick={() => setConfirming(true)}>
+          <button className="btn" onClick={() => setConfirming(true)}>
             <Ico e="✅" /> Geschafft
           </button>
           <button className="btn ghost" onClick={() => setConfirming(false)}>
@@ -125,18 +125,19 @@ export function SecretMissionPanel({ mission, now, send, onCollapse, isNew, onRe
   );
 }
 
-const selfTimerEnd = (m: SecretMission) => (m.selfTimerStartedAt ?? Infinity) + (m.selfTimer ?? 0) * 1000;
+const TIMER_CHOICES = [1, 2, 3, 5, 10];
 
-/** Ohne eigenen Timer immer „fertig“, sonst erst nach Ablauf. */
-function selfTimerDone(m: SecretMission, now: number) {
-  return !m.selfTimer || now >= selfTimerEnd(m);
-}
-
-/** Eigener Timer: startet man selbst, wann man will – nur ein Versuch. */
+/**
+ * Eigener Timer – gibt es bei jeder Mission, nutzen muss man ihn nicht.
+ * Normal: Dauer frei wählen, jederzeit abbrechen und neu starten.
+ * Mit fester Dauer (z. B. „5 Minuten nur Ja“): nur ein Versuch.
+ */
 function SelfTimer({ mission, now, send }: { mission: SecretMission; now: number; send: Props['send'] }) {
-  const [asking, setAsking] = useState(false);
-  const started = mission.selfTimerStartedAt !== undefined;
-  const left = selfTimerEnd(mission) - now;
+  const fixed = mission.selfTimer;
+  const [choosing, setChoosing] = useState(false);
+  const [confirmFixed, setConfirmFixed] = useState(false);
+  const started = mission.selfTimerStartedAt !== undefined && mission.timerSeconds !== undefined;
+  const left = started ? mission.selfTimerStartedAt! + mission.timerSeconds! * 1000 - now : 0;
   const done = started && left <= 0;
   const wasRunning = useRef(started && left > 0);
   useEffect(() => {
@@ -147,34 +148,59 @@ function SelfTimer({ mission, now, send }: { mission: SecretMission; now: number
     }
   }, [started, left, done]);
 
-  if (!started) {
-    return asking ? (
+  const start = (seconds?: number) => {
+    send({ type: 'startMissionTimer', missionId: mission.id, seconds });
+    setChoosing(false);
+    setConfirmFixed(false);
+  };
+
+  if (started) {
+    return (
+      <div className={`self-timer-run ${done ? 'done' : ''}`}>
+        <Ico e="⏱" />
+        <strong className="grow">{done ? 'Zeit um!' : `Noch ${formatRemaining(left)}`}</strong>
+        {!fixed && (
+          <button className="btn ghost small" onClick={() => send({ type: 'stopMissionTimer', missionId: mission.id })}>
+            {done ? 'Weg' : 'Abbrechen'}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (fixed) {
+    return confirmFixed ? (
       <div className="row self-timer">
-        <span className="grow">Jetzt starten? Du hast nur einen Versuch.</span>
-        <button
-          className="btn primary"
-          onClick={() => {
-            send({ type: 'startMissionTimer', missionId: mission.id });
-            setAsking(false);
-          }}
-        >
+        <span className="grow">Jetzt {formatRemaining(fixed * 1000)} starten? Nur ein Versuch.</span>
+        <button className="btn primary" onClick={() => start()}>
           Los
         </button>
-        <button className="btn ghost" onClick={() => setAsking(false)}>
+        <button className="btn ghost" onClick={() => setConfirmFixed(false)}>
           Noch nicht
         </button>
       </div>
     ) : (
-      <button className="btn primary self-timer" onClick={() => setAsking(true)}>
-        <Ico e="⏱" /> Timer starten ({formatRemaining((mission.selfTimer ?? 0) * 1000)})
+      <button className="btn self-timer" onClick={() => setConfirmFixed(true)}>
+        <Ico e="⏱" /> Timer starten ({formatRemaining(fixed * 1000)}) – wann du willst
       </button>
     );
   }
-  return (
-    <div className={`self-timer-run ${done ? 'done' : ''}`}>
-      <Ico e="⏱" />
-      {done ? <strong>Zeit um – geschafft? Dann melde es!</strong> : <strong>Noch {formatRemaining(left)}</strong>}
+
+  return choosing ? (
+    <div className="self-timer timer-choices">
+      {TIMER_CHOICES.map((min) => (
+        <button key={min} className="chip" onClick={() => start(min * 60)}>
+          {min} Min
+        </button>
+      ))}
+      <button className="chip ghost" onClick={() => setChoosing(false)} aria-label="Abbrechen">
+        ✕
+      </button>
     </div>
+  ) : (
+    <button className="btn ghost self-timer" onClick={() => setChoosing(true)}>
+      <Ico e="⏱" /> Timer stellen (optional)
+    </button>
   );
 }
 

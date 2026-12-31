@@ -2602,3 +2602,13 @@ input:not([type='checkbox']):focus {
   background: rgba(48, 209, 88, 0.15);
   color: #30d158;
 }
+
+.timer-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.self-timer.btn {
+  width: 100%;
+}

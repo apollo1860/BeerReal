@@ -264,7 +264,7 @@ describe('Geheime Missionen: Häufigkeit und keine Wiederholung', () => {
       g.advance(60_000);
       // Missionen sofort erledigen, damit alle wieder frei sind
       for (const m of g.state.missions.filter((m) => m.status === 'active')) {
-        g.act({ type: 'resolveMission', by: m.playerId, missionId: m.id, success: !m.selfTimer });
+        g.act({ type: 'resolveMission', by: m.playerId, missionId: m.id, success: true });
       }
       for (const d of [...g.state.distributions]) {
         const other = g.state.players.find((p) => p.id !== d.playerId)!.id;
@@ -543,7 +543,7 @@ describe('Mehrheit gewinnt', () => {
 });
 
 describe('Missionen mit eigenem Timer', () => {
-  it('Timer startet man selbst, nur einmal; „geschafft“ erst nach Ablauf', () => {
+  it('fester Timer: selbst starten, nur ein Versuch; sonst frei wählbar und neu startbar', () => {
     const g = setup(3);
     g.act({ type: 'start', by: 'p1' });
     const s = g.state;
@@ -560,12 +560,21 @@ describe('Missionen mit eigenem Timer', () => {
       status: 'active',
       selfTimer: 300,
     });
-    expect(() => g.act({ type: 'resolveMission', by: 'p2', missionId: 'mx', success: true })).toThrow('Starte erst');
-    g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'mx' });
+    g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'mx', seconds: 60 });
+    expect(g.state.missions.find((m) => m.id === 'mx')!.timerSeconds).toBe(300);
     expect(() => g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'mx' })).toThrow('nur einen Versuch');
-    expect(() => g.act({ type: 'resolveMission', by: 'p2', missionId: 'mx', success: true })).toThrow('läuft noch');
-    g.advance(301_000);
+    expect(() => g.act({ type: 'stopMissionTimer', by: 'p2', missionId: 'mx' })).toThrow('nur einen Versuch');
+    // „Geschafft“ entscheidet man selbst – auch vor Ablauf
     g.act({ type: 'resolveMission', by: 'p2', missionId: 'mx', success: true });
     expect(g.state.missions.find((m) => m.id === 'mx')!.status).toBe('success');
+
+    g.state.missions.push({ ...g.state.missions.find((m) => m.id === 'mx')!, id: 'my', status: 'active', selfTimer: undefined, selfTimerStartedAt: undefined, timerSeconds: undefined });
+    expect(() => g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'my' })).toThrow('Dauer');
+    g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'my', seconds: 120 });
+    g.act({ type: 'stopMissionTimer', by: 'p2', missionId: 'my' });
+    g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'my', seconds: 180 });
+    expect(g.state.missions.find((m) => m.id === 'my')!.timerSeconds).toBe(180);
+    // privat: im öffentlichen Zustand ist die laufende Mission samt Timer nicht zu sehen
+    expect(publicView(g.state).missions.some((m) => m.id === 'my')).toBe(false);
   });
 });
