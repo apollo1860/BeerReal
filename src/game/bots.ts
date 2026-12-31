@@ -1,3 +1,4 @@
+import { NUMBER_DUEL } from './minigames/numberduel';
 import { buildRace } from './minigames/horses';
 import { solution } from './minigames/challenge';
 import { glasklarQuestionIfLoaded } from './minigames/glasklarData';
@@ -159,6 +160,20 @@ function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => nu
       if (m.phase === 'guess' && !m.guesses[me]) return { a: 'guess', guess: chance(rng, 0.5) ? 'earlier' : 'later' };
       if (m.phase === 'reveal' && isHost) return { a: 'next' };
       return null;
+    case 'numberduel': {
+      if (!m.duelists.includes(me)) return null;
+      const other = m.duelists[0] === me ? m.duelists[1] : m.duelists[0];
+      const [min, max] = NUMBER_DUEL.range[m.topic];
+      const plausible = m.topic === 'age' ? randInt(rng, 3, 90) : pick(rng, [5, 20, 50, 100, 500, 1000, 5000, 20000, 100000, 1000000]);
+      if (m.phase === 'assign') return typeof m.target[other] === 'number' ? null : { a: 'assign', value: Math.min(max, Math.max(min, plausible)) };
+      if (typeof m.guesses[me] === 'number') return null;
+      if (m.phase === 'ask' && m.asked[me] < NUMBER_DUEL.maxQuestions) return { a: 'asked' };
+      // Nach 7 Fragen: ungefähr richtig raten (Bots „hören“ die Antworten nicht wirklich)
+      const t = m.target[me];
+      const spread = m.topic === 'age' ? randInt(rng, 0, 8) : Math.round(t * rng() * 0.4);
+      const guess = Math.min(max, Math.max(min, t + (rng() < 0.5 ? -spread : spread)));
+      return { a: 'duelGuess', value: guess };
+    }
     case 'horses': {
       if (m.phase !== 'bet' || m.bets[me]) return null;
       const keys = shuffle(rng, Object.keys(m.odds));

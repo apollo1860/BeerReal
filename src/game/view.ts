@@ -46,6 +46,11 @@ export function publicMini(m: MiniGame | null | undefined): MiniGame | null {
     }
     case 'horses':
       return m.phase === 'bet' ? { ...m, seed: 0, bets: maskValues(m.bets) } : m;
+    case 'numberduel': {
+      // Zahlen und Tipps geheim – man sieht nur, wer schon etwas eingegeben hat (0)
+      const zero = (rec: Record<string, number>) => Object.fromEntries(Object.keys(rec).map((k) => [k, 0]));
+      return { ...m, target: zero(m.target), guesses: zero(m.guesses) };
+    }
     default:
       // Abgegebene Werte bleiben geheim (0 = abgegeben)
       return { ...m, answers: Object.fromEntries(Object.keys(m.answers).map((k) => [k, 0])) };
@@ -78,6 +83,16 @@ export function privateMini(m: MiniGame | null | undefined, me: PlayerId, hostId
     }
     case 'horses':
       return m.phase === 'bet' && m.bets[me] ? { id: m.id, bets: { [me]: m.bets[me] } } : null;
+    case 'numberduel': {
+      // Duellant*in: sieht die selbst vergebene Zahl (nicht die eigene) und den eigenen Tipp.
+      // Zuschauer*innen sehen beide Zahlen.
+      if (!m.duelists.includes(me)) return { id: m.id, target: { ...m.target } };
+      const other = m.duelists[0] === me ? m.duelists[1] : m.duelists[0];
+      const own: Partial<typeof m> & { id: string } = { id: m.id };
+      if (typeof m.target[other] === 'number') own.target = { [other]: m.target[other] };
+      if (typeof m.guesses[me] === 'number') own.guesses = { [me]: m.guesses[me] };
+      return own;
+    }
     case 'imposter':
     case 'abc':
       return null;

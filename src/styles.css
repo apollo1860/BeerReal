@@ -3077,3 +3077,82 @@ input:not([type='checkbox']):focus {
   color: var(--text);
   font-size: 1.05rem;
 }
+
+/* Zahlen-Duell */
+.duel-title {
+  margin-bottom: 4px;
+}
+.duel-rules {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.duel-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.chip.static {
+  cursor: default;
+}
+.duel-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.duel-input p {
+  margin: 0;
+}
+.duel-field {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.duel-field input {
+  font: inherit;
+  font-size: 2rem;
+  font-weight: 800;
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+  background: none;
+  border: none;
+  color: var(--text);
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.duel-unit {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--muted);
+  flex: none;
+}
+.duel-counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.duel-both {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.duel-summary {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

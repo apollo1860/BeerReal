@@ -7,6 +7,7 @@ import { GlasklarView } from './Glasklar';
 import { HorsesView } from './Horses';
 import { ImposterView } from './Imposter';
 import { TimelineView } from './Timeline';
+import { NumberDuelView } from './NumberDuel';
 import { ResultList, type MiniProps } from './common';
 import { Ico } from '../Icon';
 
@@ -48,6 +49,8 @@ function Body(props: MiniProps) {
       return <TimelineView {...props} mini={mini} />;
     case 'horses':
       return <HorsesView {...props} mini={mini} />;
+    case 'numberduel':
+      return <NumberDuelView {...props} mini={mini} />;
     default:
       return <ChallengeView {...props} mini={mini} />;
   }

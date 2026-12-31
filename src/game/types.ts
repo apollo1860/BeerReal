@@ -248,7 +248,7 @@ export interface Settings {
 
 export type ChallengeKind = 'addition' | 'money' | 'memory' | 'beerfill' | 'timestop';
 
-export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | ChallengeKind;
+export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | 'numberduel' | ChallengeKind;
 
 export interface MiniResult {
   /** Wer trinkt wie viel */
@@ -371,7 +371,27 @@ export interface ChallengeMini extends MiniBase {
   lastCallAt: number | null;
 }
 
-export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini;
+/**
+ * Zahlen-Duell (TikTok-Trend): Zwei Spieler geben sich gegenseitig eine geheime Zahl
+ * (Alter oder Geldbetrag) und erraten die eigene mit höchstens 7 Fragen.
+ */
+export interface NumberDuelMini extends MiniBase {
+  kind: 'numberduel';
+  topic: 'age' | 'money';
+  /** Die beiden Duellanten */
+  duelists: [PlayerId, PlayerId];
+  phase: 'assign' | 'ask' | 'final';
+  /** target[x] = Zahl, die x erraten muss (vergeben von der anderen Person) */
+  target: Record<PlayerId, number>;
+  /** gestellte Fragen je Person */
+  asked: Record<PlayerId, number>;
+  /** Tipps (früh geraten oder nach 7 Fragen) */
+  guesses: Record<PlayerId, number>;
+  /** früh geraten → sofortige Entscheidung */
+  early?: PlayerId;
+}
+
+export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini | NumberDuelMini;
 
 export type MiniMove =
   | { a: 'answer'; text: string }
@@ -386,7 +406,11 @@ export type MiniMove =
   | { a: 'next' }
   | { a: 'bet'; pick: string; stake: number }
   | { a: 'race' }
-  | { a: 'submit'; value: number };
+  | { a: 'submit'; value: number }
+  /** Zahlen-Duell: Zahl für die andere Person vergeben / Frage gestellt / raten */
+  | { a: 'assign'; value: number }
+  | { a: 'asked' }
+  | { a: 'duelGuess'; value: number };
 
 export type Phase = 'lobby' | 'playing' | 'ended';
 

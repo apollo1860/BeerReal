@@ -13,6 +13,7 @@ import {
   type HorsesMini,
   type ImposterMini,
   type MiniKind,
+  type NumberDuelMini,
   type TimelineMini,
 } from './types';
 import { privateView, publicView, viewFor } from './view';
@@ -406,5 +407,68 @@ describe('Geschicklichkeit (alle gleichzeitig)', () => {
     g.move('p1', { a: 'submit', value: t });
     g.move('p2', { a: 'submit', value: t });
     expect(g.state.mini!.result!.sips).toEqual({});
+  });
+});
+
+describe('Zahlen-Duell', () => {
+  function duel(seed = 7) {
+    const g = setup(4, seed);
+    const m = g.start('numberduel') as unknown as NumberDuelMini;
+    const [a, b] = m.duelists;
+    const spectator = g.ids().find((id) => id !== a && id !== b)!;
+    const value = (n: number) => (m.topic === 'age' ? n : n * 100);
+    g.move(a, { a: 'assign', value: value(25) }); // b muss 25 erraten
+    g.move(b, { a: 'assign', value: value(7) }); // a muss 7 erraten
+    const cur = () => g.state.mini as unknown as NumberDuelMini;
+    return { g, a, b, spectator, value, cur };
+  }
+
+  it('jede*r sieht nur die vergebene Zahl, Zuschauer*innen beide', () => {
+    const { g, a, b, spectator, value } = duel();
+    const seenBy = (id: string) => (viewFor(g.state, id).mini as unknown as NumberDuelMini).target;
+    expect(seenBy(a)[b]).toBe(value(25));
+    expect(seenBy(a)[a]).not.toBe(value(7));
+    expect(seenBy(b)[a]).toBe(value(7));
+    expect(seenBy(b)[b]).not.toBe(value(25));
+    expect(seenBy(spectator)).toEqual({ [a]: value(7), [b]: value(25) });
+    expect(JSON.stringify(publicView(g.state).mini)).not.toContain(String(value(25)));
+  });
+
+  it('vorzeitig richtig geraten: die andere Person trinkt 2', () => {
+    const { g, a, b, value, cur } = duel();
+    g.move(a, { a: 'asked' });
+    g.move(a, { a: 'duelGuess', value: value(7) });
+    expect(cur().result?.sips).toEqual({ [b]: 2 });
+  });
+
+  it('vorzeitig falsch geraten: man hat verloren', () => {
+    const { g, a, value, cur } = duel();
+    g.move(a, { a: 'duelGuess', value: value(8) });
+    expect(cur().result?.sips).toEqual({ [a]: 2 });
+  });
+
+  it('nach 7 Fragen raten beide – wer weiter weg ist, trinkt; gleich weit: beide', () => {
+    for (const [ga, gb, losers] of [
+      [9, 24, 'a'], // a 2 daneben, b 1 daneben → a trinkt
+      [8, 26, 'ab'], // beide 1 daneben → beide
+    ] as const) {
+      const { g, a, b, value, cur } = duel();
+      for (let i = 0; i < 7; i++) {
+        g.move(a, { a: 'asked' });
+        g.move(b, { a: 'asked' });
+      }
+      expect(cur().phase).toBe('final');
+      expect(() => g.move(a, { a: 'asked' })).toThrow();
+      g.move(a, { a: 'duelGuess', value: value(ga) });
+      expect(cur().result).toBeUndefined();
+      g.move(b, { a: 'duelGuess', value: value(gb) });
+      const expected = losers === 'a' ? { [a]: 2 } : { [a]: 2, [b]: 2 };
+      expect(cur().result?.sips).toEqual(expected);
+    }
+  });
+
+  it('Zuschauer*innen können nicht mitspielen', () => {
+    const { g, spectator } = duel();
+    expect(() => g.move(spectator, { a: 'asked' })).toThrow('zu');
   });
 });

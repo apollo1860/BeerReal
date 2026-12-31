@@ -19,10 +19,12 @@ import {
   type PlayerId,
   type TimelineGuess,
   type TimelineMini,
+  NumberDuelMini,
 } from '../types';
 import { GLASKLAR_CONFIG, computeFills, drinkSips } from './glasklar';
 import { CHALLENGE_CONFIG, cleanValue, formatDiff, isChallengeKind, makePuzzle, rankChallenge } from './challenge';
 import { MAX_STAKE, betLabel, betWon, buildRace, drawHorses, possibleGain } from './horses';
+import { NUMBER_DUEL, cleanDuelValue, formatDuelValue, opponent } from './numberduel';
 
 /**
  * Mini-Runden: eigene Spiele, die zwischen den Karten eine Runde lang laufen.
@@ -48,6 +50,7 @@ export const MINI_GAMES: MiniInfo[] = [
   { kind: 'memory', name: 'Memory', icon: '🃏', tagline: 'Alle Paare finden – wer am längsten braucht, trinkt.', minPlayers: 2 },
   { kind: 'beerfill', name: 'Bierglas füllen', icon: '🍺', tagline: 'Blind genau die Zielmenge einschenken.', minPlayers: 2 },
   { kind: 'timestop', name: 'Time Stop', icon: '⏱', tagline: 'Blind genau bei der Zielzeit stoppen.', minPlayers: 2 },
+  { kind: 'numberduel', name: 'Zahlen-Duell', icon: '🎲', tagline: 'Gebt euch eine geheime Zahl und erratet eure mit max. 7 Fragen.', minPlayers: 2 },
 ];
 
 export const ALL_MINI_KINDS: MiniKind[] = MINI_GAMES.map((m) => m.kind);
@@ -192,6 +195,20 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
       mini = { ...base, kind, phase: 'play', puzzle: makePuzzle(kind, ctx.rng), answers: {}, lastCallAt: null } satisfies ChallengeMini;
       break;
     }
+    case 'numberduel': {
+      const [a, b] = shuffle(ctx.rng, s.players).map((p) => p.id);
+      mini = {
+        ...base,
+        kind,
+        topic: ctx.rng() < 0.5 ? 'age' : 'money',
+        duelists: [a, b],
+        phase: 'assign',
+        target: {},
+        asked: { [a]: 0, [b]: 0 },
+        guesses: {},
+      } satisfies NumberDuelMini;
+      break;
+    }
     case 'horses': {
       const drawn = drawHorses(ctx.rng);
       mini = {
@@ -239,6 +256,8 @@ export function miniMove(s: GameState, ctx: EngineContext, h: MiniHelpers, by: P
       return timelineMove(s, ctx, h, mini, by, move, requireHost);
     case 'horses':
       return horsesMove(s, ctx, mini, by, move, requireHost);
+    case 'numberduel':
+      return numberDuelMove(s, ctx, h, mini, by, move, requireHost);
     default:
       return challengeMove(s, ctx, h, mini, by, move, requireHost);
   }
@@ -305,6 +324,81 @@ function resolveChallenge(s: GameState, ctx: EngineContext, h: MiniHelpers, m: C
 
 function invalid(): never {
   throw new GameError('Das passt gerade nicht.');
+}
+
+// ---------------------------------------------------------------- Zahlen-Duell
+
+function numberDuelMove(
+  s: GameState,
+  ctx: EngineContext,
+  h: MiniHelpers,
+  m: NumberDuelMini,
+  by: PlayerId,
+  move: MiniMove,
+  requireHost: () => void,
+) {
+  if (move.a === 'resolve') {
+    requireHost();
+    finish(s, ctx, h, m, { sips: {}, give: {}, text: 'Abgebrochen – Runde ohne Wertung.' });
+    return;
+  }
+  if (!m.duelists.includes(by)) throw new GameError('Du schaust diesmal nur zu.');
+  const other = opponent(m, by);
+  switch (move.a) {
+    case 'assign': {
+      if (m.phase !== 'assign') throw new GameError('Die Zahlen sind schon vergeben.');
+      if (typeof m.target[other] === 'number') throw new GameError('Du hast schon eine Zahl vergeben.');
+      const value = cleanDuelValue(m.topic, move.value);
+      if (value === null) throw new GameError('Diese Zahl geht nicht.');
+      m.target[other] = value;
+      if (m.duelists.every((id) => typeof m.target[id] === 'number')) m.phase = 'ask';
+      return;
+    }
+    case 'asked': {
+      if (m.phase !== 'ask') invalid();
+      if (m.asked[by] >= NUMBER_DUEL.maxQuestions) throw new GameError(`Du hattest schon ${NUMBER_DUEL.maxQuestions} Fragen.`);
+      m.asked[by]++;
+      if (m.duelists.every((id) => m.asked[id] >= NUMBER_DUEL.maxQuestions)) m.phase = 'final';
+      checkDuel(s, ctx, h, m);
+      return;
+    }
+    case 'duelGuess': {
+      if (m.phase === 'assign') invalid();
+      if (typeof m.guesses[by] === 'number') throw new GameError('Du hast schon geraten.');
+      const value = cleanDuelValue(m.topic, move.value);
+      if (value === null) throw new GameError('Diese Zahl geht nicht.');
+      m.guesses[by] = value;
+      // Vor der 7. Frage geraten: richtig = gewonnen, falsch = verloren
+      if (m.phase === 'ask' && m.asked[by] < NUMBER_DUEL.maxQuestions) {
+        m.early = by;
+        const right = value === m.target[by];
+        const loser = right ? other : by;
+        const text = right
+          ? `${h.name(s, by)} hat's vorzeitig erraten (${formatDuelValue(m.topic, value)})!`
+          : `${h.name(s, by)} hat zu früh geraten (${formatDuelValue(m.topic, value)} statt ${formatDuelValue(m.topic, m.target[by])}).`;
+        finish(s, ctx, h, m, { sips: { [loser]: NUMBER_DUEL.loserSips }, give: {}, text });
+        return;
+      }
+      checkDuel(s, ctx, h, m);
+      return;
+    }
+    default:
+      invalid();
+  }
+}
+
+/** Beide haben nach ihren 7 Fragen geraten → wer weiter weg ist, trinkt (gleich weit: beide). */
+function checkDuel(s: GameState, ctx: EngineContext, h: MiniHelpers, m: NumberDuelMini) {
+  if (!m.duelists.every((id) => typeof m.guesses[id] === 'number')) return;
+  const [a, b] = m.duelists;
+  const da = Math.abs(m.guesses[a] - m.target[a]);
+  const db = Math.abs(m.guesses[b] - m.target[b]);
+  const losers = da === db ? [a, b] : da > db ? [a] : [b];
+  const text =
+    da === db
+      ? 'Beide gleich weit weg – beide trinken.'
+      : `${h.name(s, da < db ? a : b)} lag näher dran${Math.min(da, db) === 0 ? ' – sogar genau richtig' : ''}.`;
+  finish(s, ctx, h, m, { sips: Object.fromEntries(losers.map((id) => [id, NUMBER_DUEL.loserSips])), give: {}, text });
 }
 
 // ---------------------------------------------------------------- Imposter
@@ -617,6 +711,9 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
       delete m.guesses[id];
       delete m.tally[id];
       if (m.phase === 'guess' && s.players.length > 0 && s.players.every((p) => m.guesses[p.id])) revealSong(s, h, m);
+      return;
+    case 'numberduel':
+      if (m.duelists.includes(id)) finish(s, ctx, h, m, { sips: {}, give: {}, text: 'Jemand aus dem Duell ist gegangen – Runde ohne Wertung.' });
       return;
     case 'horses':
       delete m.bets[id];
