@@ -253,7 +253,7 @@ export interface Settings {
 
 export type ChallengeKind = 'addition' | 'money' | 'memory' | 'beerfill' | 'timestop';
 
-export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | 'numberduel' | 'twominds' | 'ehrenlos' | ChallengeKind;
+export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | 'numberduel' | 'twominds' | 'ehrenlos' | 'maexchen' | ChallengeKind;
 
 export interface MiniResult {
   /** Wer trinkt wie viel */
@@ -433,7 +433,29 @@ export interface EhrenlosMini extends MiniBase {
   lastCallAt: number | null;
 }
 
-export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini | NumberDuelMini | TwoMindsMini | EhrenlosMini;
+export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini | NumberDuelMini | TwoMindsMini | EhrenlosMini | MaexchenMini;
+
+/** Mäxchen (Kurzversion, 4 Runden) */
+export interface MaexchenMini extends MiniBase {
+  kind: 'maexchen';
+  order: PlayerId[];
+  /** wer gerade würfelt (Index in order) */
+  turn: number;
+  round: number;
+  rounds: number;
+  /** roll: würfeln · announce: ansagen · decide: nächste Person glaubt/deckt auf · reveal: Runde vorbei */
+  phase: 'roll' | 'announce' | 'decide' | 'reveal';
+  /** geheimer Wurf (nur der/die Werfende sieht ihn) – öffentlich erst beim Aufdecken */
+  dice: [number, number] | null;
+  /** aktuelle Ansage (öffentlich) */
+  announced: number | null;
+  /** vorige Ansage in dieser Runde – die neue muss höher sein */
+  toBeat: number | null;
+  /** Schlücke über alle Runden */
+  tally: Record<PlayerId, number>;
+  /** Verlauf der Runden */
+  log: { round: number; text: string; dice: [number, number] | null }[];
+}
 
 export type MiniMove =
   | { a: 'answer'; text: string }
@@ -455,7 +477,13 @@ export type MiniMove =
   | { a: 'duelGuess'; value: number }
   /** 2 Dumme 1 Gedanke: Kategorie ziehen / Ergebnis melden (round gegen Doppeltippen) */
   | { a: 'draw'; round: number }
-  | { a: 'same'; round: number; same: boolean };
+  | { a: 'same'; round: number; same: boolean }
+  /** Mäxchen */
+  | { a: 'roll'; round: number }
+  | { a: 'announce'; value: number }
+  | { a: 'believe' }
+  | { a: 'doubt' }
+  | { a: 'nextRound'; round: number };
 
 export type Phase = 'lobby' | 'playing' | 'ended';
 

@@ -24,11 +24,13 @@ import {
   NumberDuelMini,
   TwoMindsMini,
   EhrenlosMini,
+  MaexchenMini,
 } from '../types';
 import { GLASKLAR_CONFIG, computeFills, drinkSips } from './glasklar';
 import { CHALLENGE_CONFIG, cleanValue, formatDiff, isChallengeKind, makePuzzle, rankChallenge } from './challenge';
 import { MAX_STAKE, betLabel, betWon, buildRace, drawHorses, possibleGain } from './horses';
 import { NUMBER_DUEL, cleanDuelValue, formatDuelValue, opponent } from './numberduel';
+import { MAEXCHEN, isMaexValue, maexName, maexRank, rollValue } from './maexchen';
 
 /**
  * Mini-Runden: eigene Spiele, die zwischen den Karten eine Runde lang laufen.
@@ -55,8 +57,9 @@ export const MINI_GAMES: MiniInfo[] = [
   { kind: 'beerfill', name: 'Bierglas füllen', icon: '🍺', tagline: 'Gedrückt halten und genau die Zielmenge einschenken.', minPlayers: 2 },
   { kind: 'timestop', name: 'Time Stop', icon: '⏱', tagline: 'Blind genau bei der Zielzeit stoppen.', minPlayers: 2 },
   { kind: 'twominds', name: '2 Dumme 1 Gedanke', icon: '🧠', tagline: 'Zwei Teams, eine Kategorie – 3, 2, 1, sagt alle dasselbe!', minPlayers: 4 },
+  { kind: 'maexchen', name: 'Mäxchen', icon: '🎲', tagline: 'Würfeln, ansagen, lügen – 4 schnelle Runden.', minPlayers: 2 },
   { kind: 'ehrenlos', name: 'Ehrenlose Schätzrunde', icon: '💀', tagline: 'Geschmacklose Frage, echte Zahl – wer am nächsten dran ist, verteilt.', minPlayers: 2 },
-  { kind: 'numberduel', name: 'Zahlen-Duell', icon: '🎲', tagline: 'Gebt euch eine geheime Zahl und erratet eure mit max. 7 Fragen.', minPlayers: 2 },
+  { kind: 'numberduel', name: 'Zahlen-Duell', icon: '⚔️', tagline: 'Gebt euch eine geheime Zahl und erratet eure mit max. 7 Fragen.', minPlayers: 2 },
 ];
 
 export const ALL_MINI_KINDS: MiniKind[] = MINI_GAMES.map((m) => m.kind);
@@ -219,6 +222,24 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
       } satisfies TwoMindsMini;
       break;
     }
+    case 'maexchen': {
+      const order = shuffle(ctx.rng, s.players).map((p) => p.id);
+      mini = {
+        ...base,
+        kind,
+        order,
+        turn: 0,
+        round: 0,
+        rounds: MAEXCHEN.rounds,
+        phase: 'roll',
+        dice: null,
+        announced: null,
+        toBeat: null,
+        tally: {},
+        log: [],
+      } satisfies MaexchenMini;
+      break;
+    }
     case 'ehrenlos': {
       const [question, answer, unit, note] = freshPick(s, ctx, EHRENLOS_QUESTIONS, (q) => `eh:${q[0]}`);
       mini = { ...base, kind, phase: 'play', question, answer, unit, note, answers: {}, lastCallAt: null } satisfies EhrenlosMini;
@@ -285,6 +306,8 @@ export function miniMove(s: GameState, ctx: EngineContext, h: MiniHelpers, by: P
       return timelineMove(s, ctx, h, mini, by, move, requireHost);
     case 'horses':
       return horsesMove(s, ctx, mini, by, move, requireHost);
+    case 'maexchen':
+      return maexchenMove(s, ctx, h, mini, by, move, requireHost);
     case 'ehrenlos':
       return ehrenlosMove(s, ctx, h, mini, by, move, requireHost);
     case 'twominds':
@@ -357,6 +380,97 @@ function resolveChallenge(s: GameState, ctx: EngineContext, h: MiniHelpers, m: C
 
 function invalid(): never {
   throw new GameError('Das passt gerade nicht.');
+}
+
+// ---------------------------------------------------------------- Mäxchen
+
+/** Wer gerade würfelt bzw. als Nächstes glauben/aufdecken muss */
+export const maexRoller = (m: MaexchenMini) => m.order[m.turn % m.order.length];
+export const maexDecider = (m: MaexchenMini) => m.order[(m.turn + 1) % m.order.length];
+
+function maexchenMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: MaexchenMini, by: PlayerId, move: MiniMove, requireHost: () => void) {
+  const roller = maexRoller(m);
+  const decider = maexDecider(m);
+  switch (move.a) {
+    case 'roll': {
+      if (move.round !== m.round || m.phase !== 'roll') return; // doppelt getippt
+      if (by !== roller) throw new GameError('Du bist gerade nicht dran.');
+      m.dice = [randInt(ctx.rng, 1, 6), randInt(ctx.rng, 1, 6)];
+      m.phase = 'announce';
+      return;
+    }
+    case 'announce': {
+      if (m.phase !== 'announce') return;
+      if (by !== roller) throw new GameError('Du bist gerade nicht dran.');
+      if (!isMaexValue(move.value)) invalid();
+      if (m.toBeat !== null && maexRank(move.value) <= maexRank(m.toBeat)) throw new GameError(`Du musst mehr als ${maexName(m.toBeat)} ansagen.`);
+      m.announced = move.value;
+      m.phase = 'decide';
+      return;
+    }
+    case 'believe': {
+      if (m.phase !== 'decide' || m.announced === null) return;
+      if (by !== decider) throw new GameError('Du bist gerade nicht dran.');
+      if (m.announced === 21) {
+        return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.believeMaexchenSips, `${h.name(s, decider)} glaubt das Mäxchen von ${h.name(s, roller)} und trinkt ${MAEXCHEN.believeMaexchenSips}.`, null);
+      }
+      // Geglaubt: jetzt würfelt die nächste Person und muss die Ansage übertreffen
+      m.toBeat = m.announced;
+      m.announced = null;
+      m.dice = null;
+      m.turn = (m.turn + 1) % m.order.length;
+      m.phase = 'roll';
+      return;
+    }
+    case 'doubt': {
+      if (m.phase !== 'decide' || m.announced === null || !m.dice) return;
+      if (by !== decider) throw new GameError('Du bist gerade nicht dran.');
+      const actual = rollValue(m.dice[0], m.dice[1]);
+      const said =
+        actual === m.announced
+          ? `${h.name(s, roller)} hatte wirklich ${maexName(actual)}`
+          : `${h.name(s, roller)} sagte ${maexName(m.announced)}, hatte aber ${maexName(actual)}`;
+      if (m.announced === 21 && actual === 21) {
+        return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.doubtRealMaexchenSips, `Es war wirklich Mäxchen! ${h.name(s, decider)} trinkt ${MAEXCHEN.doubtRealMaexchenSips}.`, m.dice);
+      }
+      if (maexRank(actual) >= maexRank(m.announced)) {
+        return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.doubterSips, `${said} – stimmt also. ${h.name(s, decider)} trinkt ${MAEXCHEN.doubterSips}.`, m.dice);
+      }
+      return endMaexRound(s, ctx, h, m, roller, MAEXCHEN.liarSips, `${said} – gelogen! ${h.name(s, roller)} trinkt ${MAEXCHEN.liarSips}.`, m.dice);
+    }
+    case 'nextRound': {
+      if (move.round !== m.round || m.phase !== 'reveal') return;
+      m.phase = 'roll';
+      return;
+    }
+    case 'resolve':
+      requireHost();
+      finishMaexchen(s, ctx, h, m);
+      return;
+    default:
+      invalid();
+  }
+}
+
+/** Runde vorbei: loser trinkt, fängt die nächste Runde an */
+function endMaexRound(s: GameState, ctx: EngineContext, h: MiniHelpers, m: MaexchenMini, loser: PlayerId, sips: number, text: string, dice: [number, number] | null) {
+  m.tally[loser] = (m.tally[loser] ?? 0) + sips;
+  m.log.push({ round: m.round, text, dice: dice ? [dice[0], dice[1]] : null });
+  m.round++;
+  m.dice = null;
+  m.announced = null;
+  m.toBeat = null;
+  const at = m.order.indexOf(loser);
+  if (at >= 0) m.turn = at;
+  if (m.round >= m.rounds) return finishMaexchen(s, ctx, h, m);
+  m.phase = 'reveal';
+}
+
+function finishMaexchen(s: GameState, ctx: EngineContext, h: MiniHelpers, m: MaexchenMini) {
+  const sips = Object.fromEntries(Object.entries(m.tally).filter(([id, n]) => n > 0 && s.players.some((p) => p.id === id)));
+  const worst = Object.entries(sips).sort((a, b) => b[1] - a[1])[0];
+  const text = worst ? `Nach ${m.log.length} Runden: ${h.name(s, worst[0])} hat am meisten geschluckt.` : 'Niemand musste trinken.';
+  finish(s, ctx, h, m, { sips, give: {}, text });
 }
 
 // ---------------------------------------------------------------- Ehrenlose Schätzrunde
@@ -853,6 +967,25 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
       delete m.tally[id];
       if (m.phase === 'guess' && s.players.length > 0 && s.players.every((p) => m.guesses[p.id])) revealSong(s, h, m);
       return;
+    case 'maexchen': {
+      const roller = maexRoller(m);
+      const involved = m.phase !== 'reveal' && (roller === id || maexDecider(m) === id);
+      m.order = m.order.filter((p) => p !== id);
+      if (m.order.length < 2) return finishMaexchen(s, ctx, h, m);
+      if (involved) {
+        // Runde ohne Wertung neu starten
+        const at = m.order.indexOf(roller);
+        m.turn = at >= 0 ? at : m.turn % m.order.length;
+        m.phase = 'roll';
+        m.dice = null;
+        m.announced = null;
+        m.toBeat = null;
+      } else {
+        const at = m.order.indexOf(roller);
+        m.turn = at >= 0 ? at : m.turn % m.order.length;
+      }
+      return;
+    }
     case 'ehrenlos':
       delete m.answers[id];
       if (s.players.length > 0) checkEhrenlos(s, ctx, h, m);

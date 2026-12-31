@@ -16,6 +16,7 @@ import {
   type NumberDuelMini,
   type TwoMindsMini,
   type EhrenlosMini,
+  type MaexchenMini,
   type TimelineMini,
 } from './types';
 import { privateView, publicView, viewFor } from './view';
@@ -523,5 +524,58 @@ describe('Ehrenlose Schätzrunde', () => {
     expect(EHRENLOS_QUESTIONS.length).toBeGreaterThanOrEqual(150);
     expect(new Set(EHRENLOS_QUESTIONS.map((q) => q[0])).size).toBe(EHRENLOS_QUESTIONS.length);
     for (const q of EHRENLOS_QUESTIONS) expect(q[1]).toBeGreaterThan(0);
+  });
+});
+
+describe('Mäxchen', () => {
+  function round(g: ReturnType<typeof setup>, dice: [number, number], value: number, decide: 'believe' | 'doubt') {
+    const m = () => g.state.mini as unknown as MaexchenMini;
+    const roller = m().order[m().turn % m().order.length];
+    const decider = m().order[(m().turn + 1) % m().order.length];
+    if (m().phase === 'reveal') g.move(roller, { a: 'nextRound', round: m().round });
+    g.move(roller, { a: 'roll', round: m().round });
+    (g.state.mini as unknown as MaexchenMini).dice = dice;
+    g.move(roller, { a: 'announce', value });
+    g.move(decider, { a: decide });
+    return { roller, decider, m };
+  }
+
+  it('Würfel nur für den/die Werfende sichtbar', () => {
+    const g = setup(3);
+    const m = g.start('maexchen') as unknown as MaexchenMini;
+    const roller = m.order[0];
+    g.move(roller, { a: 'roll', round: 0 });
+    expect((publicView(g.state).mini as unknown as MaexchenMini).dice).toBeNull();
+    expect((viewFor(g.state, roller).mini as unknown as MaexchenMini).dice).toHaveLength(2);
+    const other = m.order[1];
+    expect((viewFor(g.state, other).mini as unknown as MaexchenMini).dice).toBeNull();
+  });
+
+  it('Regeln: Lüge erwischt 1, zu Unrecht aufgedeckt 1, Mäxchen geglaubt 1, echtes Mäxchen aufgedeckt 4 – nach 4 Runden Schluss', () => {
+    const g = setup(3);
+    g.start('maexchen');
+    const r1 = round(g, [3, 1], 54, 'doubt'); // gelogen
+    expect(r1.m().tally[r1.roller]).toBe(1);
+    const r2 = round(g, [6, 5], 54, 'doubt'); // stimmt (65 > 54)
+    expect(r2.m().tally[r2.decider]).toBe(1);
+    const r3 = round(g, [4, 2], 21, 'believe'); // Mäxchen geglaubt
+    expect(r3.m().tally[r3.decider]).toBeGreaterThanOrEqual(1);
+    const before = { ...r3.m().tally };
+    const r4 = round(g, [2, 1], 21, 'doubt'); // echtes Mäxchen angezweifelt
+    const res = (g.state.mini as unknown as MaexchenMini).result!;
+    expect(res).toBeDefined();
+    expect(res.sips[r4.decider]).toBe((before[r4.decider] ?? 0) + 4);
+  });
+
+  it('Glauben: nächste Person muss höher ansagen', () => {
+    const g = setup(3);
+    g.start('maexchen');
+    const { decider, m } = round(g, [5, 4], 54, 'believe');
+    expect(m().phase).toBe('roll');
+    expect(m().toBeat).toBe(54);
+    g.move(decider, { a: 'roll', round: m().round });
+    expect(() => g.move(decider, { a: 'announce', value: 53 })).toThrow();
+    g.move(decider, { a: 'announce', value: 61 });
+    expect(m().phase).toBe('decide');
   });
 });

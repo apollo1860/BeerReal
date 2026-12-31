@@ -1,5 +1,6 @@
 import { NUMBER_DUEL } from './minigames/numberduel';
-import { TWO_MINDS, twoMindsTeam } from './minigames';
+import { TWO_MINDS, maexDecider, maexRoller, twoMindsTeam } from './minigames';
+import { MAEX_VALUES, maexRank, rollValue } from './minigames/maexchen';
 import { buildRace } from './minigames/horses';
 import { solution } from './minigames/challenge';
 import { glasklarQuestionIfLoaded } from './minigames/glasklarData';
@@ -90,7 +91,7 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
   // 4. Mini-Runde
   const mini = s.mini;
   if (mini && !mini.result) {
-    const move = miniDecision(s, me, isHost, rng, now);
+    const move = miniDecision(s, me, isHost, rng, now, mem);
     if (move) return { type: 'mini', miniId: mini.id, move };
     return null;
   }
@@ -135,7 +136,7 @@ function botSeed(me: PlayerId, roundId: string): number {
   return ((h >>> 0) % 10000) / 10000;
 }
 
-function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => number, now: number): MiniMove | null {
+function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => number, now: number, mem: BotMemory): MiniMove | null {
   const m = s.mini!;
   switch (m.kind) {
     case 'imposter':
@@ -163,6 +164,27 @@ function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => nu
       if (m.phase === 'guess' && !m.guesses[me]) return { a: 'guess', guess: chance(rng, 0.5) ? 'earlier' : 'later' };
       if (m.phase === 'reveal' && isHost) return { a: 'next' };
       return null;
+    case 'maexchen': {
+      const roller = maexRoller(m);
+      const decider = maexDecider(m);
+      const r = botSeed(me, `${m.id}-${m.round}-${m.turn}-${m.phase}`) % 1200;
+      const waited = now - (mem.seen[`mx-${m.id}-${m.round}-${m.turn}-${m.phase}`] ??= now);
+      if (waited < 1500 + r) return null;
+      if (m.phase === 'roll' && roller === me) return { a: 'roll', round: m.round };
+      if (m.phase === 'announce' && roller === me && m.dice) {
+        const actual = rollValue(m.dice[0], m.dice[1]);
+        const higher = MAEX_VALUES.filter((v) => m.toBeat === null || maexRank(v) > maexRank(m.toBeat));
+        // Wahrheit, wenn es reicht – sonst knapp drüber lügen
+        if (m.toBeat === null || maexRank(actual) > maexRank(m.toBeat)) return { a: 'announce', value: rng() < 0.15 && higher.length > 1 ? higher[higher.length - 2] : actual };
+        return { a: 'announce', value: higher[higher.length - 1] };
+      }
+      if (m.phase === 'decide' && decider === me && m.announced !== null) {
+        const risk = maexRank(m.announced) / MAEX_VALUES.length; // je höher, desto verdächtiger
+        return rng() < risk * 0.8 ? { a: 'doubt' } : { a: 'believe' };
+      }
+      if (m.phase === 'reveal' && roller === me) return { a: 'nextRound', round: m.round };
+      return null;
+    }
     case 'ehrenlos': {
       if (typeof m.answers[me] === 'number') return null;
       const r = botSeed(me, m.id);

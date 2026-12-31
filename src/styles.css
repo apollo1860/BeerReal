@@ -3364,3 +3364,70 @@ input:not([type='checkbox']):focus {
 .eh-rows li.win span:first-child::after {
   content: ' 🏆';
 }
+
+/* Mäxchen */
+.mx-round {
+  margin: 6px 0 10px;
+}
+.mx-dice {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 8px 0;
+}
+.mx-die {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: #fff;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 9px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  animation: pop 0.3s ease-out;
+}
+.mx-die i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #111;
+  place-self: center;
+}
+.mx-cup {
+  width: 92px;
+  height: 96px;
+  margin: 8px auto 4px;
+  background: linear-gradient(90deg, #5a3a1e, #8a5a2e 45%, #4a2e16);
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  border-radius: 6px;
+  animation: cup-wobble 1.6s ease-in-out infinite;
+}
+@keyframes cup-wobble {
+  50% {
+    transform: rotate(-2deg);
+  }
+}
+.mx-said {
+  text-align: center;
+  font-size: 1.25rem;
+  margin: 4px 0 12px;
+}
+.mx-said strong {
+  font-size: 1.6rem;
+  color: var(--accent, #ffd60a);
+}
+.mx-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.mx-log {
+  margin: 12px 0 4px;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

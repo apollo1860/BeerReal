@@ -48,6 +48,9 @@ export function publicMini(m: MiniGame | null | undefined): MiniGame | null {
       return m.phase === 'bet' ? { ...m, seed: 0, bets: maskValues(m.bets) } : m;
     case 'twominds':
       return m;
+    case 'maexchen':
+      // Würfel unterm Becher: nur der/die Werfende sieht sie
+      return { ...m, dice: null };
     case 'ehrenlos':
       // Antwort und Tipps bleiben bis zur Auflösung geheim
       return { ...m, answer: 0, note: '', answers: Object.fromEntries(Object.keys(m.answers).map((k) => [k, 0])) };
@@ -98,6 +101,8 @@ export function privateMini(m: MiniGame | null | undefined, me: PlayerId, hostId
       if (typeof m.guesses[me] === 'number') own.guesses = { [me]: m.guesses[me] };
       return own;
     }
+    case 'maexchen':
+      return m.dice && m.order[m.turn % m.order.length] === me ? { id: m.id, dice: m.dice } : null;
     case 'ehrenlos':
       return typeof m.answers[me] === 'number' ? { id: m.id, answers: { [me]: m.answers[me] } } : null;
     case 'imposter':

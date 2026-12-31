@@ -10,6 +10,7 @@ import { TimelineView } from './Timeline';
 import { NumberDuelView } from './NumberDuel';
 import { TwoMindsView } from './TwoMinds';
 import { EhrenlosView } from './Ehrenlos';
+import { MaexchenView } from './Maexchen';
 import { ResultList, type MiniProps } from './common';
 import { Ico } from '../Icon';
 
@@ -57,6 +58,8 @@ function Body(props: MiniProps) {
       return <TwoMindsView {...props} mini={mini} />;
     case 'ehrenlos':
       return <EhrenlosView {...props} mini={mini} />;
+    case 'maexchen':
+      return <MaexchenView {...props} mini={mini} />;
     default:
       return <ChallengeView {...props} mini={mini} />;
   }
