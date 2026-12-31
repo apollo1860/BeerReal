@@ -1,6 +1,5 @@
 import { NUMBER_DUEL } from './minigames/numberduel';
 import { TWO_MINDS, maexDecider, maexRoller, twoMindsTeam } from './minigames';
-import { MAEX_VALUES, maexRank, rollValue } from './minigames/maexchen';
 import { buildRace } from './minigames/horses';
 import { solution } from './minigames/challenge';
 import { glasklarQuestionIfLoaded } from './minigames/glasklarData';
@@ -171,17 +170,13 @@ function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => nu
       const waited = now - (mem.seen[`mx-${m.id}-${m.round}-${m.turn}-${m.phase}`] ??= now);
       if (waited < 1500 + r) return null;
       if (m.phase === 'roll' && roller === me) return { a: 'roll', round: m.round };
-      if (m.phase === 'announce' && roller === me && m.dice) {
-        const actual = rollValue(m.dice[0], m.dice[1]);
-        const higher = MAEX_VALUES.filter((v) => m.toBeat === null || maexRank(v) > maexRank(m.toBeat));
-        // Wahrheit, wenn es reicht – sonst knapp drüber lügen
-        if (m.toBeat === null || maexRank(actual) > maexRank(m.toBeat)) return { a: 'announce', value: rng() < 0.15 && higher.length > 1 ? higher[higher.length - 2] : actual };
-        return { a: 'announce', value: higher[higher.length - 1] };
+      // Angesagt wird mündlich – Bots „sagen an“ und geben weiter
+      if (m.phase === 'announce' && roller === me) return { a: 'announced' };
+      if (m.phase === 'decide' && decider === me) {
+        const x = rng();
+        return x < 0.55 ? { a: 'believe' } : x < 0.65 ? { a: 'believeMaexchen' } : { a: 'doubt' };
       }
-      if (m.phase === 'decide' && decider === me && m.announced !== null) {
-        const risk = maexRank(m.announced) / MAEX_VALUES.length; // je höher, desto verdächtiger
-        return rng() < risk * 0.8 ? { a: 'doubt' } : { a: 'believe' };
-      }
+      if (m.phase === 'judge' && decider === me) return { a: 'judge', lied: rng() < 0.5 };
       if (m.phase === 'reveal' && roller === me) return { a: 'nextRound', round: m.round };
       return null;
     }

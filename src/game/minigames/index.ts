@@ -30,7 +30,7 @@ import { GLASKLAR_CONFIG, computeFills, drinkSips } from './glasklar';
 import { CHALLENGE_CONFIG, cleanValue, formatDiff, isChallengeKind, makePuzzle, rankChallenge } from './challenge';
 import { MAX_STAKE, betLabel, betWon, buildRace, drawHorses, possibleGain } from './horses';
 import { NUMBER_DUEL, cleanDuelValue, formatDuelValue, opponent } from './numberduel';
-import { MAEXCHEN, isMaexValue, maexName, maexRank, rollValue } from './maexchen';
+import { MAEXCHEN, maexName, rollValue } from './maexchen';
 
 /**
  * Mini-Runden: eigene Spiele, die zwischen den Karten eine Runde lang laufen.
@@ -233,8 +233,6 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
         rounds: MAEXCHEN.rounds,
         phase: 'roll',
         dice: null,
-        announced: null,
-        toBeat: null,
         tally: {},
         log: [],
       } satisfies MaexchenMini;
@@ -399,44 +397,41 @@ function maexchenMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
       m.phase = 'announce';
       return;
     }
-    case 'announce': {
+    case 'announced': {
+      // Angesagt wird mündlich – hier nur weitergeben
       if (m.phase !== 'announce') return;
       if (by !== roller) throw new GameError('Du bist gerade nicht dran.');
-      if (!isMaexValue(move.value)) invalid();
-      if (m.toBeat !== null && maexRank(move.value) <= maexRank(m.toBeat)) throw new GameError(`Du musst mehr als ${maexName(m.toBeat)} ansagen.`);
-      m.announced = move.value;
       m.phase = 'decide';
       return;
     }
     case 'believe': {
-      if (m.phase !== 'decide' || m.announced === null) return;
+      if (m.phase !== 'decide') return;
       if (by !== decider) throw new GameError('Du bist gerade nicht dran.');
-      if (m.announced === 21) {
-        return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.believeMaexchenSips, `${h.name(s, decider)} glaubt das Mäxchen von ${h.name(s, roller)} und trinkt ${MAEXCHEN.believeMaexchenSips}.`, null);
-      }
       // Geglaubt: jetzt würfelt die nächste Person und muss die Ansage übertreffen
-      m.toBeat = m.announced;
-      m.announced = null;
       m.dice = null;
       m.turn = (m.turn + 1) % m.order.length;
       m.phase = 'roll';
       return;
     }
-    case 'doubt': {
-      if (m.phase !== 'decide' || m.announced === null || !m.dice) return;
+    case 'believeMaexchen': {
+      if (m.phase !== 'decide') return;
       if (by !== decider) throw new GameError('Du bist gerade nicht dran.');
-      const actual = rollValue(m.dice[0], m.dice[1]);
-      const said =
-        actual === m.announced
-          ? `${h.name(s, roller)} hatte wirklich ${maexName(actual)}`
-          : `${h.name(s, roller)} sagte ${maexName(m.announced)}, hatte aber ${maexName(actual)}`;
-      if (m.announced === 21 && actual === 21) {
+      return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.believeMaexchenSips, `${h.name(s, decider)} glaubt das Mäxchen von ${h.name(s, roller)} und trinkt ${MAEXCHEN.believeMaexchenSips}.`, null);
+    }
+    case 'doubt': {
+      if (m.phase !== 'decide' || !m.dice) return;
+      if (by !== decider) throw new GameError('Du bist gerade nicht dran.');
+      if (rollValue(m.dice[0], m.dice[1]) === 21) {
         return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.doubtRealMaexchenSips, `Es war wirklich Mäxchen! ${h.name(s, decider)} trinkt ${MAEXCHEN.doubtRealMaexchenSips}.`, m.dice);
       }
-      if (maexRank(actual) >= maexRank(m.announced)) {
-        return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.doubterSips, `${said} – stimmt also. ${h.name(s, decider)} trinkt ${MAEXCHEN.doubterSips}.`, m.dice);
-      }
-      return endMaexRound(s, ctx, h, m, roller, MAEXCHEN.liarSips, `${said} – gelogen! ${h.name(s, roller)} trinkt ${MAEXCHEN.liarSips}.`, m.dice);
+      m.phase = 'judge';
+      return;
+    }
+    case 'judge': {
+      if (m.phase !== 'judge' || !m.dice) return;
+      const shown = `${h.name(s, roller)} hatte ${maexName(rollValue(m.dice[0], m.dice[1]))}`;
+      if (move.lied) return endMaexRound(s, ctx, h, m, roller, MAEXCHEN.liarSips, `${shown} – gelogen! ${h.name(s, roller)} trinkt ${MAEXCHEN.liarSips}.`, m.dice);
+      return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.doubterSips, `${shown} – stimmte. ${h.name(s, decider)} trinkt ${MAEXCHEN.doubterSips}.`, m.dice);
     }
     case 'nextRound': {
       if (move.round !== m.round || m.phase !== 'reveal') return;
@@ -458,8 +453,6 @@ function endMaexRound(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
   m.log.push({ round: m.round, text, dice: dice ? [dice[0], dice[1]] : null });
   m.round++;
   m.dice = null;
-  m.announced = null;
-  m.toBeat = null;
   const at = m.order.indexOf(loser);
   if (at >= 0) m.turn = at;
   if (m.round >= m.rounds) return finishMaexchen(s, ctx, h, m);
@@ -978,8 +971,6 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
         m.turn = at >= 0 ? at : m.turn % m.order.length;
         m.phase = 'roll';
         m.dice = null;
-        m.announced = null;
-        m.toBeat = null;
       } else {
         const at = m.order.indexOf(roller);
         m.turn = at >= 0 ? at : m.turn % m.order.length;

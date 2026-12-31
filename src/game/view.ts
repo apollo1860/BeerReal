@@ -49,8 +49,8 @@ export function publicMini(m: MiniGame | null | undefined): MiniGame | null {
     case 'twominds':
       return m;
     case 'maexchen':
-      // Würfel unterm Becher: nur der/die Werfende sieht sie
-      return { ...m, dice: null };
+      // Würfel unterm Becher: nur der/die Werfende sieht sie – nach dem Aufdecken alle
+      return m.phase === 'judge' ? m : { ...m, dice: null };
     case 'ehrenlos':
       // Antwort und Tipps bleiben bis zur Auflösung geheim
       return { ...m, answer: 0, note: '', answers: Object.fromEntries(Object.keys(m.answers).map((k) => [k, 0])) };

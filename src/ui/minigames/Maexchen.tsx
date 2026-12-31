@@ -1,6 +1,6 @@
 import { playerName } from '../../game/engine';
 import { maexDecider, maexRoller } from '../../game/minigames';
-import { MAEXCHEN, MAEX_VALUES, maexName, maexRank, rollValue } from '../../game/minigames/maexchen';
+import { MAEXCHEN, maexName, rollValue } from '../../game/minigames/maexchen';
 import type { MaexchenMini, PlayerId } from '../../game/types';
 import { useMove, type MiniProps } from './common';
 
@@ -39,7 +39,7 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
 
   const rules = (
     <p className="muted small">
-      Würfeln, heimlich ansehen, höher ansagen – lügen erlaubt. Die nächste Person glaubt und würfelt weiter oder deckt auf.
+      Würfeln, heimlich ansehen, laut ansagen – höher als vorher, lügen erlaubt. Die nächste Person glaubt und würfelt weiter oder deckt auf.
       <br />
       Lüge erwischt {MAEXCHEN.liarSips} · falsch aufgedeckt {MAEXCHEN.doubterSips} · Mäxchen geglaubt {MAEXCHEN.believeMaexchenSips} · echtes Mäxchen aufgedeckt{' '}
       {MAEXCHEN.doubtRealMaexchenSips}
@@ -51,12 +51,6 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
   const header = (
     <p className="mx-round">
       Runde {Math.min(m.round + 1, m.rounds)}/{m.rounds}
-      {m.toBeat !== null && (
-        <>
-          {' '}
-          · zu schlagen: <strong>{maexName(m.toBeat)}</strong>
-        </>
-      )}
     </p>
   );
 
@@ -85,45 +79,39 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
       );
   } else if (m.phase === 'announce') {
     if (roller === view.me && m.dice) {
-      const actual = rollValue(m.dice[0], m.dice[1]);
-      const options = MAEX_VALUES.filter((v) => m.toBeat === null || maexRank(v) > maexRank(m.toBeat)).reverse();
       body = (
         <>
           <Dice dice={m.dice} />
           <p className="center">
-            Du hast <strong>{maexName(actual)}</strong>. Was sagst du an?
+            Du hast <strong>{maexName(rollValue(m.dice[0], m.dice[1]))}</strong>.
+            <br />
+            Sag laut an, was du willst – höher als vorher, lügen erlaubt.
           </p>
-          <div className="mx-options">
-            {options.map((v) => (
-              <button key={v} className={`chip ${v === actual ? 'active' : ''}`} onClick={() => move({ a: 'announce', value: v })}>
-                {maexName(v)}
-              </button>
-            ))}
-          </div>
-          {m.toBeat !== null && maexRank(actual) <= maexRank(m.toBeat) && <p className="muted small center">Zu niedrig – jetzt musst du lügen 😏</p>}
+          <button className="btn primary big" onClick={() => move({ a: 'announced' })}>
+            Angesagt – weiter an {name(decider)}
+          </button>
         </>
       );
     } else {
       body = (
         <>
           <div className="mx-cup" aria-hidden="true" />
-          <p className="muted center">{name(roller)} schaut unter den Becher …</p>
+          <p className="muted center">{name(roller)} schaut unter den Becher und sagt gleich an …</p>
         </>
       );
     }
-  } else {
-    // decide
-    const said = m.announced !== null ? maexName(m.announced) : '';
+  } else if (m.phase === 'decide') {
     body = (
       <>
         <div className="mx-cup" aria-hidden="true" />
-        <p className="mx-said">
-          {name(roller)} {roller === view.me ? 'sagst' : 'sagt'}: <strong>{said}</strong>
-        </p>
+        <p className="mx-said">{name(roller)} hat angesagt.</p>
         {decider === view.me ? (
-          <div className="row">
+          <div className="mx-choices">
             <button className="btn primary" onClick={() => move({ a: 'believe' })}>
-              {m.announced === 21 ? `Glauben (trink ${MAEXCHEN.believeMaexchenSips})` : 'Glauben & würfeln'}
+              Glauben & würfeln
+            </button>
+            <button className="btn" onClick={() => move({ a: 'believeMaexchen' })}>
+              Mäxchen glauben (trink {MAEXCHEN.believeMaexchenSips})
             </button>
             <button className="btn" onClick={() => move({ a: 'doubt' })}>
               Aufdecken
@@ -132,6 +120,25 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
         ) : (
           <p className="muted center">{name(decider)} entscheidet: glauben oder aufdecken?</p>
         )}
+      </>
+    );
+  } else {
+    // judge: aufgedeckt
+    body = (
+      <>
+        {m.dice && <Dice dice={m.dice} />}
+        <p className="mx-said">
+          Aufgedeckt: <strong>{m.dice ? maexName(rollValue(m.dice[0], m.dice[1])) : ''}</strong>
+        </p>
+        <p className="center">Hat {name(roller)} gelogen?</p>
+        <div className="row">
+          <button className="btn primary" onClick={() => move({ a: 'judge', lied: true })}>
+            Gelogen – {name(roller)} {roller === view.me ? 'trinkst' : 'trinkt'} {MAEXCHEN.liarSips}
+          </button>
+          <button className="btn" onClick={() => move({ a: 'judge', lied: false })}>
+            Stimmte – {name(decider)} {decider === view.me ? 'trinkst' : 'trinkt'} {MAEXCHEN.doubterSips}
+          </button>
+        </div>
       </>
     );
   }

@@ -443,14 +443,13 @@ export interface MaexchenMini extends MiniBase {
   turn: number;
   round: number;
   rounds: number;
-  /** roll: würfeln · announce: ansagen · decide: nächste Person glaubt/deckt auf · reveal: Runde vorbei */
-  phase: 'roll' | 'announce' | 'decide' | 'reveal';
+  /**
+   * roll: würfeln · announce: Werfende*r schaut und sagt mündlich an · decide: nächste Person glaubt/deckt auf
+   * judge: aufgedeckt, Runde entscheidet „gelogen/stimmte“ · reveal: Runde vorbei
+   */
+  phase: 'roll' | 'announce' | 'decide' | 'judge' | 'reveal';
   /** geheimer Wurf (nur der/die Werfende sieht ihn) – öffentlich erst beim Aufdecken */
   dice: [number, number] | null;
-  /** aktuelle Ansage (öffentlich) */
-  announced: number | null;
-  /** vorige Ansage in dieser Runde – die neue muss höher sein */
-  toBeat: number | null;
   /** Schlücke über alle Runden */
   tally: Record<PlayerId, number>;
   /** Verlauf der Runden */
@@ -480,9 +479,11 @@ export type MiniMove =
   | { a: 'same'; round: number; same: boolean }
   /** Mäxchen */
   | { a: 'roll'; round: number }
-  | { a: 'announce'; value: number }
+  | { a: 'announced' }
   | { a: 'believe' }
+  | { a: 'believeMaexchen' }
   | { a: 'doubt' }
+  | { a: 'judge'; lied: boolean }
   | { a: 'nextRound'; round: number };
 
 export type Phase = 'lobby' | 'playing' | 'ended';

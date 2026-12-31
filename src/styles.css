@@ -3431,3 +3431,8 @@ input:not([type='checkbox']):focus {
   flex-direction: column;
   gap: 4px;
 }
+.mx-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
