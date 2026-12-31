@@ -39,7 +39,7 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
 
   const rules = (
     <p className="muted small">
-      Würfeln, heimlich ansehen, laut ansagen – höher als vorher, lügen erlaubt. Die nächste Person glaubt und würfelt weiter oder deckt auf.
+      Würfeln, heimlich ansehen, laut ansagen – höher als vorher, lügen erlaubt (tiefstapeln ja, hochstapeln wird bestraft). Die nächste Person glaubt und würfelt weiter oder deckt auf.
       <br />
       Lüge erwischt {MAEXCHEN.liarSips} · falsch aufgedeckt {MAEXCHEN.doubterSips} · Mäxchen geglaubt {MAEXCHEN.believeMaexchenSips} · echtes Mäxchen aufgedeckt{' '}
       {MAEXCHEN.doubtRealMaexchenSips}
@@ -90,6 +90,10 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
           <button className="btn primary big" onClick={() => move({ a: 'announced' })}>
             Angesagt – weiter an {name(decider)}
           </button>
+          <button className="btn ghost" onClick={() => move({ a: 'blindRoll' })}>
+            🙈 Blind neu würfeln & weitergeben
+          </button>
+          <p className="muted small center">Blind: Du würfelst nochmal, ohne hinzuschauen – sag trotzdem etwas an.</p>
         </>
       );
     } else {
@@ -104,7 +108,10 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
     body = (
       <>
         <div className="mx-cup" aria-hidden="true" />
-        <p className="mx-said">{name(roller)} hat angesagt.</p>
+        <p className="mx-said">
+          {name(roller)} hat angesagt{m.blind ? ' – blind gewürfelt!' : '.'}
+        </p>
+        {m.blind && <p className="muted small center">Diese Würfel hat noch niemand gesehen.</p>}
         {decider === view.me ? (
           <div className="mx-choices">
             <button className="btn primary" onClick={() => move({ a: 'believe' })}>
@@ -128,9 +135,14 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
       <>
         {m.dice && <Dice dice={m.dice} />}
         <p className="mx-said">
-          Aufgedeckt: <strong>{m.dice ? maexName(rollValue(m.dice[0], m.dice[1])) : ''}</strong>
+          Aufgedeckt{m.blind ? ' (blind)' : ''}: <strong>{m.dice ? maexName(rollValue(m.dice[0], m.dice[1])) : ''}</strong>
         </p>
-        <p className="center">Hat {name(roller)} gelogen?</p>
+        <p className="center">Hat {name(roller)} hochgestapelt?</p>
+        <p className="muted small center">
+          Tiefstapeln ist erlaubt: Die Ansage stimmt, wenn der Wurf gleich hoch oder höher ist (61 gelegen, 54 gesagt = stimmt · Dreierpasch gesagt = gelogen).
+          <br />
+          Reihenfolge: Mäxchen › Pasch 66 … 11 › 65 … 31
+        </p>
         <div className="row">
           <button className="btn primary" onClick={() => move({ a: 'judge', lied: true })}>
             Gelogen – {name(roller)} {roller === view.me ? 'trinkst' : 'trinkt'} {MAEXCHEN.liarSips}

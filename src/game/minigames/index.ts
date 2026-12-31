@@ -394,7 +394,17 @@ function maexchenMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
       if (move.round !== m.round || m.phase !== 'roll') return; // doppelt getippt
       if (by !== roller) throw new GameError('Du bist gerade nicht dran.');
       m.dice = [randInt(ctx.rng, 1, 6), randInt(ctx.rng, 1, 6)];
+      m.blind = false;
       m.phase = 'announce';
+      return;
+    }
+    case 'blindRoll': {
+      // Wie im Original: nach dem Hinschauen blind neu würfeln und direkt weitergeben
+      if (m.phase !== 'announce') return;
+      if (by !== roller) throw new GameError('Du bist gerade nicht dran.');
+      m.dice = [randInt(ctx.rng, 1, 6), randInt(ctx.rng, 1, 6)];
+      m.blind = true;
+      m.phase = 'decide';
       return;
     }
     case 'announced': {
@@ -409,6 +419,7 @@ function maexchenMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
       if (by !== decider) throw new GameError('Du bist gerade nicht dran.');
       // Geglaubt: jetzt würfelt die nächste Person und muss die Ansage übertreffen
       m.dice = null;
+      m.blind = false;
       m.turn = (m.turn + 1) % m.order.length;
       m.phase = 'roll';
       return;
@@ -429,7 +440,7 @@ function maexchenMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
     }
     case 'judge': {
       if (m.phase !== 'judge' || !m.dice) return;
-      const shown = `${h.name(s, roller)} hatte ${maexName(rollValue(m.dice[0], m.dice[1]))}`;
+      const shown = `${h.name(s, roller)} hatte ${m.blind ? 'blind ' : ''}${maexName(rollValue(m.dice[0], m.dice[1]))}`;
       if (move.lied) return endMaexRound(s, ctx, h, m, roller, MAEXCHEN.liarSips, `${shown} – gelogen! ${h.name(s, roller)} trinkt ${MAEXCHEN.liarSips}.`, m.dice);
       return endMaexRound(s, ctx, h, m, decider, MAEXCHEN.doubterSips, `${shown} – stimmte. ${h.name(s, decider)} trinkt ${MAEXCHEN.doubterSips}.`, m.dice);
     }
@@ -453,6 +464,7 @@ function endMaexRound(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
   m.log.push({ round: m.round, text, dice: dice ? [dice[0], dice[1]] : null });
   m.round++;
   m.dice = null;
+  m.blind = false;
   const at = m.order.indexOf(loser);
   if (at >= 0) m.turn = at;
   if (m.round >= m.rounds) return finishMaexchen(s, ctx, h, m);

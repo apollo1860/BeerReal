@@ -102,7 +102,8 @@ export function privateMini(m: MiniGame | null | undefined, me: PlayerId, hostId
       return own;
     }
     case 'maexchen':
-      return m.dice && m.order[m.turn % m.order.length] === me ? { id: m.id, dice: m.dice } : null;
+      // blind weitergegeben: auch der/die Werfende sieht nichts mehr
+      return m.dice && !m.blind && m.order[m.turn % m.order.length] === me ? { id: m.id, dice: m.dice } : null;
     case 'ehrenlos':
       return typeof m.answers[me] === 'number' ? { id: m.id, answers: { [me]: m.answers[me] } } : null;
     case 'imposter':

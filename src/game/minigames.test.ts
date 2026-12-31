@@ -590,3 +590,19 @@ describe('Mäxchen', () => {
     expect(() => g.move(roller, { a: 'roll', round: cur(g).round })).toThrow();
   });
 });
+
+describe('Mäxchen blind', () => {
+  it('blind neu würfeln: niemand sieht die Würfel, auch nicht der/die Werfende', () => {
+    const g = setup(3);
+    const m = g.start('maexchen') as unknown as MaexchenMini;
+    const roller = m.order[0];
+    g.move(roller, { a: 'roll', round: 0 });
+    g.move(roller, { a: 'blindRoll' });
+    const now = g.state.mini as unknown as MaexchenMini;
+    expect(now.phase).toBe('decide');
+    expect(now.blind).toBe(true);
+    for (const p of g.state.players) expect((viewFor(g.state, p.id).mini as unknown as MaexchenMini).dice).toBeNull();
+    g.move(m.order[1], { a: 'believe' });
+    expect((g.state.mini as unknown as MaexchenMini).blind).toBe(false);
+  });
+});

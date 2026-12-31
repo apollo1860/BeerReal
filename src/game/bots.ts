@@ -171,7 +171,7 @@ function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => nu
       if (waited < 1500 + r) return null;
       if (m.phase === 'roll' && roller === me) return { a: 'roll', round: m.round };
       // Angesagt wird mündlich – Bots „sagen an“ und geben weiter
-      if (m.phase === 'announce' && roller === me) return { a: 'announced' };
+      if (m.phase === 'announce' && roller === me) return rng() < 0.15 ? { a: 'blindRoll' } : { a: 'announced' };
       if (m.phase === 'decide' && decider === me) {
         const x = rng();
         return x < 0.55 ? { a: 'believe' } : x < 0.65 ? { a: 'believeMaexchen' } : { a: 'doubt' };

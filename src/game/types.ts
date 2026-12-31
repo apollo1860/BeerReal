@@ -450,6 +450,8 @@ export interface MaexchenMini extends MiniBase {
   phase: 'roll' | 'announce' | 'decide' | 'judge' | 'reveal';
   /** geheimer Wurf (nur der/die Werfende sieht ihn) – öffentlich erst beim Aufdecken */
   dice: [number, number] | null;
+  /** blind neu gewürfelt und weitergegeben – diese Würfel hat noch niemand gesehen */
+  blind?: boolean;
   /** Schlücke über alle Runden */
   tally: Record<PlayerId, number>;
   /** Verlauf der Runden */
@@ -480,6 +482,7 @@ export type MiniMove =
   /** Mäxchen */
   | { a: 'roll'; round: number }
   | { a: 'announced' }
+  | { a: 'blindRoll' }
   | { a: 'believe' }
   | { a: 'believeMaexchen' }
   | { a: 'doubt' }
