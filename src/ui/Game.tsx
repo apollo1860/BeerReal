@@ -1,6 +1,7 @@
 import { MiniIntro } from './MiniIntro';
 import { CameraSheet, DraftsPanel, PhotoGallery, useRoomPhotos } from './Photos';
 import { WhiteboardSheet } from './Whiteboard';
+import { Tour, tourDone } from './Tour';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNow, useWakeLock } from '../hooks/useGame';
 import type { ClientAction, PlayerView } from '../game/types';
@@ -34,6 +35,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
   const [menu, setMenu] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(() => !tourDone());
   const [boardOpen, setBoardOpen] = useState(false);
   const [photos, photoStore] = useRoomPhotos(conn);
   const me = view.players.find((p) => p.id === view.me)!;
@@ -145,6 +147,15 @@ export function Game({ view, conn, send, onLeave }: Props) {
               </button>
             </div>
           )}
+          <button
+            className="btn ghost"
+            onClick={() => {
+              setMenu(false);
+              setTourOpen(true);
+            }}
+          >
+            <Ico e="💡" /> Anleitung
+          </button>
           <button className="btn ghost" onClick={() => confirm('Raum wirklich verlassen?') && onLeave()}>
             Raum verlassen
           </button>
@@ -225,6 +236,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
       <DraftsPanel store={photoStore} room={view.code} />
       <PhotoGallery photos={photos} store={photoStore} me={view.me} isHost={isHost} collapsible />
 
+      {tourOpen && !view.mini && <Tour view={view} onClose={() => setTourOpen(false)} />}
       {boardOpen && <WhiteboardSheet store={photoStore} room={view.code} onClose={() => setBoardOpen(false)} />}
       {cameraOpen && <CameraSheet store={photoStore} room={view.code} onClose={() => setCameraOpen(false)} />}
       {exitOpen && (
