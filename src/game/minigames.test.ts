@@ -606,3 +606,28 @@ describe('Mäxchen blind', () => {
     expect((g.state.mini as unknown as MaexchenMini).blind).toBe(false);
   });
 });
+
+describe('Mäxchen Nachzügler', () => {
+  it('wer dazukommt, spielt ab der nächsten Runde mit', () => {
+    const g = setup(2);
+    const m = g.start('maexchen') as unknown as MaexchenMini;
+    g.act({ type: 'join', by: 'p9', name: 'Spät' });
+    expect((g.state.mini as unknown as MaexchenMini).order).not.toContain('p9');
+    const roller = m.order[0];
+    g.move(roller, { a: 'roll', round: 0 });
+    g.move(roller, { a: 'announced' });
+    g.move(m.order[1], { a: 'believeMaexchen' }); // Runde vorbei
+    expect((g.state.mini as unknown as MaexchenMini).order).toContain('p9');
+  });
+
+  it('fällt die Partie auf eine Person, rücken Wartende nach', () => {
+    const g = setup(3);
+    const m = g.start('maexchen') as unknown as MaexchenMini;
+    g.act({ type: 'join', by: 'p9', name: 'Spät' });
+    for (const id of m.order.filter((x) => x !== 'p1').slice(0, 2)) g.act({ type: 'leave', by: id });
+    const now = g.state.mini as unknown as MaexchenMini;
+    expect(now.result).toBeUndefined();
+    expect(now.order).toContain('p9');
+    expect(now.order.length).toBeGreaterThanOrEqual(2);
+  });
+});

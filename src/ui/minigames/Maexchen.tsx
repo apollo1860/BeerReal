@@ -155,10 +155,12 @@ export function MaexchenView({ view, mini: m, send }: MiniProps<MaexchenMini>) {
     );
   }
 
+  const waiting = !m.order.includes(view.me);
   return (
     <>
       {rules}
       {header}
+      {waiting && <p className="muted small center">Du bist neu dabei und spielst ab der nächsten Runde mit.</p>}
       {body}
       {log}
       {isHost && (

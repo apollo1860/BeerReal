@@ -446,6 +446,8 @@ function maexchenMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
     }
     case 'nextRound': {
       if (move.round !== m.round || m.phase !== 'reveal') return;
+      // auch wer während der Auflösung dazugekommen ist, ist jetzt dabei
+      maexAddLatecomers(s, m);
       m.phase = 'roll';
       return;
     }
@@ -458,6 +460,13 @@ function maexchenMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
   }
 }
 
+/** Wer neu im Raum ist, spielt ab der nächsten Runde mit (hinten angehängt). */
+function maexAddLatecomers(s: GameState, m: MaexchenMini): boolean {
+  const fresh = s.players.map((p) => p.id).filter((id) => !m.order.includes(id));
+  m.order.push(...fresh);
+  return fresh.length > 0;
+}
+
 /** Runde vorbei: loser trinkt, fängt die nächste Runde an */
 function endMaexRound(s: GameState, ctx: EngineContext, h: MiniHelpers, m: MaexchenMini, loser: PlayerId, sips: number, text: string, dice: [number, number] | null) {
   m.tally[loser] = (m.tally[loser] ?? 0) + sips;
@@ -465,6 +474,7 @@ function endMaexRound(s: GameState, ctx: EngineContext, h: MiniHelpers, m: Maexc
   m.round++;
   m.dice = null;
   m.blind = false;
+  maexAddLatecomers(s, m);
   const at = m.order.indexOf(loser);
   if (at >= 0) m.turn = at;
   if (m.round >= m.rounds) return finishMaexchen(s, ctx, h, m);
@@ -976,7 +986,15 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
       const roller = maexRoller(m);
       const involved = m.phase !== 'reveal' && (roller === id || maexDecider(m) === id);
       m.order = m.order.filter((p) => p !== id);
-      if (m.order.length < 2) return finishMaexchen(s, ctx, h, m);
+      if (m.order.length < 2) {
+        // Wartende rücken nach, statt dass die Partie endet
+        if (!maexAddLatecomers(s, m) || m.order.length < 2) return finishMaexchen(s, ctx, h, m);
+        m.turn = 0;
+        m.phase = 'roll';
+        m.dice = null;
+        m.blind = false;
+        return;
+      }
       if (involved) {
         // Runde ohne Wertung neu starten
         const at = m.order.indexOf(roller);
