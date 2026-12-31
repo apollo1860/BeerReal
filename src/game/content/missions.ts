@@ -118,5 +118,10 @@ function NEW_MISSIONS(): MissionTemplate[] {
     ...solo('switch-seats', 'Wechsle innerhalb von 10 Minuten dreimal den Sitzplatz, ohne dass jemand fragt, warum.', { ...MEDIUM, proof: 'Zeuge' }),
     ...both('arm-wrestle', 'Bring {t} dazu, mit dir eine Runde Armdrücken oder Daumencatchen zu machen.', 'Bring jemanden dazu, mit dir eine Runde Armdrücken oder Daumencatchen zu machen.', { ...MEDIUM, proof: 'Zeuge' }),
     ...solo('jump-ten', 'Spring 10-mal auf der Stelle, ohne dass jemand nachfragt.', { ...MEDIUM, proof: 'Zeuge' }),
+    ...solo('honestly', 'Fang 10 Minuten lang jeden Satz mit „Ehrlich gesagt …“ an, ohne dass es jemand anspricht. Starte den Timer, wann du willst – du hast nur einen Versuch.', { ...HARD, proof: 'Timer zeigen', selfTimer: 600 }),
+    ...solo('weak-hand', 'Trink 5 Minuten lang nur mit deiner schwachen Hand. Starte den Timer, wann du willst – spricht dich jemand darauf an, bist du aufgeflogen. Du hast nur einen Versuch.', { ...MEDIUM, proof: 'Timer zeigen', selfTimer: 300 }),
+    ...solo('spell-word', 'Bring jemanden dazu, ein Wort zu buchstabieren.', { ...MEDIUM, proof: 'Zeuge' }),
+    ...both('cap-hidden', 'Lass unbemerkt einen Kronkorken in {t}s Kapuze, Tasche oder Schuh verschwinden. Geschafft, wenn {t} ihn selbst findet.', 'Lass unbemerkt einen Kronkorken in der Kapuze, Tasche oder dem Schuh von jemandem verschwinden. Geschafft, wenn die Person ihn selbst findet.', { ...HARD, proof: 'Zeuge' }),
+    ...solo('coaster-head', 'Hol dir ein neues Getränk – mit einem Bierdeckel oder Kronkorken auf dem Kopf. Auf dem Hin- und Rückweg, bis du wieder sitzt, darf er nicht runterfallen und niemand darf dich darauf ansprechen.', { ...HARD, proof: 'Zeuge' }),
   ];
 }
