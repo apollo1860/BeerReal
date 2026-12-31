@@ -450,17 +450,18 @@ function twoMindsMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: TwoMi
   }
 }
 
-function resolveTwoMinds(s: GameState, ctx: EngineContext, h: MiniHelpers, m: TwoMindsMini) {
+function resolveTwoMinds(s: GameState, ctx: EngineContext, h: MiniHelpers, m: TwoMindsMini, reason?: string) {
   const sips: Record<PlayerId, number> = {};
   ([0, 1] as const).forEach((team) => {
     const n = m.hits[team] * TWO_MINDS.sipsPerHit;
     if (n > 0) for (const id of m.teams[1 - team]) if (s.players.some((p) => p.id === id)) sips[id] = (sips[id] ?? 0) + n;
   });
   const [a, b] = m.hits;
-  const text =
+  const score =
     a === 0 && b === 0
       ? 'Keine einzige Gedankenübertragung – niemand trinkt.'
       : `Team 1 hatte ${a}×, Team 2 ${b}× denselben Gedanken.`;
+  const text = reason ? `${reason} ${a === 0 && b === 0 ? 'Niemand trinkt.' : score}` : score;
   finish(s, ctx, h, m, { sips, give: {}, text });
 }
 
@@ -858,7 +859,7 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
       return;
     case 'twominds':
       m.teams = [m.teams[0].filter((p) => p !== id), m.teams[1].filter((p) => p !== id)];
-      if (m.teams.some((t) => t.length < 2)) resolveTwoMinds(s, ctx, h, m);
+      if (m.teams.some((t) => t.length < 2)) resolveTwoMinds(s, ctx, h, m, 'Ein Team hat nur noch eine Person – Runde vorbei.');
       return;
     case 'numberduel':
       if (m.duelists.includes(id)) finish(s, ctx, h, m, { sips: {}, give: {}, text: 'Jemand aus dem Duell ist gegangen – Runde ohne Wertung.' });
