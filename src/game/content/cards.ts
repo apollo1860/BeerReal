@@ -363,11 +363,11 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('neverHaveIEver', 'Ich hab noch nie … eine heiße Nachricht an die falsche Person geschickt. Wer schon, trinkt {n}.', { sips: [2, 3], spicy: true }),
   c('neverHaveIEver', 'Ich hab noch nie … beim Flaschendrehen mehr gemacht als nur geküsst. Wer schon, trinkt {n}.', { sips: [2, 3], spicy: true }),
   // --- Date / Täglicher Besuch / Abriss (Kiss Marry Kill mit Läden) -------------
-  c('places', '{p2} nennt {p1} drei Läden oder Orte – komplett frei. {p1}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p2} sucht sich drei Läden oder Orte aus und nennt sie {p1}. {p1} entscheidet: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', '{p1} nennt {p2} drei Läden oder Orte nach Wahl. {p2}: Date, Täglicher Besuch oder Abriss? Kneifen kostet {n}.', { sips: [2, 3] }),
-  c('places', 'Alle nennen reihum einen Laden oder Ort ihrer Wahl. {p1} sucht drei davon aus: Date, Täglicher Besuch oder Abriss? Wessen Laden abgerissen wird, trinkt {n}.', { sips: [2, 3] }),
-  c('places', '{p2} und {p3} nennen zusammen drei Läden oder Orte. {p1}: Date, Täglicher Besuch oder Abriss? Wer anders entschieden hätte, trinkt {n}.', { sips: [1, 2], minPlayers: 3 }),
+  c('places', '{p2} nennt {p1} drei Läden oder Orte – komplett frei. {p1}: Date, Täglicher Besuch oder Abriss?'),
+  c('places', '{p2} sucht sich drei Läden oder Orte aus und nennt sie {p1}. {p1} entscheidet: Date, Täglicher Besuch oder Abriss?'),
+  c('places', '{p1} nennt {p2} drei Läden oder Orte nach Wahl. {p2}: Date, Täglicher Besuch oder Abriss?'),
+  c('places', 'Alle nennen reihum einen Laden oder Ort ihrer Wahl. {p1} sucht drei davon aus: Date, Täglicher Besuch oder Abriss?'),
+  c('places', '{p2} und {p3} nennen zusammen drei Läden oder Orte. {p1}: Date, Täglicher Besuch oder Abriss?', { minPlayers: 3 }),
 
   // --- Regeln -------------------------------------------------------------
   c('rule', 'Neue Regel: Wer flucht, trinkt 1.', { timer: { label: 'Fluchen verboten' } }),
@@ -475,7 +475,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
 
   // --- Duelle -------------------------------------------------------------
   c('duel', '{p1} gegen {p2}: Schere, Stein, Papier – best of 3. Verlierer trinkt {n}.', { sips: [2, 3] }),
-  c('duel', '{p1} gegen {p2}: Wer zuerst sein Getränk leer hat, darf {n} verteilen.', { sips: [3, 4] }),
+  c('duel', '{p1} gegen {p2}: Wer zuerst sein Getränk leer hat, darf {n} verteilen. Kneifen beide, trinken beide 3.', { sips: [3, 4] }),
   c('duel', '{p1} gegen {p2}: Daumencatchen! Verlierer trinkt {n}.', { sips: [2, 3] }),
   c('duel', '{p1} gegen {p2}: Wer die Geburtstage von mehr Leuten hier kennt, gewinnt. Verlierer trinkt {n}.', { sips: [2, 3] }),
   c('duel', '{p1} gegen {p2}: Armdrücken. Verlierer trinkt {n}.', { sips: [2, 3] }),

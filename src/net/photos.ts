@@ -1,4 +1,4 @@
-import { onChildAdded, onChildRemoved, push, ref, remove, set, type Database } from 'firebase/database';
+import { get, onChildAdded, onChildRemoved, push, ref, remove, set, type Database } from 'firebase/database';
 import type { PlayerId } from '../game/types';
 import type { Session } from './types';
 
@@ -19,6 +19,8 @@ export interface PhotoStore {
   subscribe(listener: (photos: Photo[]) => void): () => void;
   add(data: string): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Alle Fotos der Runde löschen (Host, wenn das Spiel vorbei ist) */
+  clear(): Promise<void>;
 }
 
 abstract class BaseStore implements PhotoStore {
@@ -46,6 +48,7 @@ abstract class BaseStore implements PhotoStore {
   protected abstract start(): void;
   abstract add(data: string): Promise<void>;
   abstract remove(id: string): Promise<void>;
+  abstract clear(): Promise<void>;
 }
 
 /** Firebase: rooms/<code>/photos/<id> – jede*r schreibt eigene Fotos direkt. */
@@ -88,8 +91,25 @@ export class FirebasePhotos extends BaseStore {
     await remove(ref(this.db, this.path(id)));
   }
 
+  /** Einzeln löschen – die Regeln erlauben dem Host das Löschen jedes Fotos. */
+  async clear() {
+    const snap = await get(ref(this.db, this.path()));
+    const ids = Object.keys((snap.val() as Record<string, unknown> | null) ?? {});
+    await Promise.all(ids.map((id) => remove(ref(this.db, this.path(id)))));
+    this.photos = [];
+    this.emit();
+  }
+
   close() {
     this.unsubs.forEach((u) => u());
+  }
+}
+
+export function clearLocalPhotos(code: string) {
+  try {
+    localStorage.removeItem(`beerreal:photos:${code}`);
+  } catch {
+    // egal
   }
 }
 
@@ -139,6 +159,13 @@ export class LocalPhotos extends BaseStore {
     this.load();
     this.photos = this.photos.filter((p) => p.id !== id);
     this.save();
+  }
+
+  async clear() {
+    this.photos = [];
+    clearLocalPhotos(this.session.code);
+    this.channel.postMessage({ room: this.session.code });
+    this.emit();
   }
 
   close() {

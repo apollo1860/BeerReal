@@ -56,7 +56,7 @@ In der Lobby lassen sich Bots hinzufügen und entfernen. Einblendungen schließe
    - **Lokal im WLAN**: `npm run dev` und die „Network“-Adresse auf den Handys öffnen.
    - **Firebase Hosting**: `npx firebase-tools login`, `npx firebase-tools use --add`, dann `npm run deploy`.
 
-Mit `?local` in der URL startet die App im **lokalen Testmodus** (mehrere Tabs im selben Browser, ohne Firebase).
+Mit `?local` in der URL startet die App im **lokalen Testmodus** (mehrere Tabs im selben Browser, ohne Firebase). Mit Firebase haben alle Tabs eines Browsers dieselbe Identität; zum Testen mit mehreren Tabs gegen Firebase `?tab` anhängen (jeder Tab = eigener Spieler).
 
 ## Entwickeln
 
@@ -111,6 +111,8 @@ Geheime Missionen sind also auch über die Entwicklertools nicht für andere sic
 - **Neue geheime Mission:** Oben erscheint „Neue Nachricht für dich“ (funktioniert auch auf dem iPhone, wo Vibrieren nicht geht), das Missionsfenster bzw. die eingeklappte Leiste leuchtet mit „Neu“, bis man die Mission einmal gelesen hat.
 - **Spiel beenden:** Tür-Symbol oben links. Der Host kann das Spiel für alle beenden, alle anderen können den Raum verlassen.
 - **Neue Version:** Ein offener Tab merkt, wenn eine neue Version online ist, und zeigt unten „Neue Version verfügbar · Neu laden“.
+- **Absturzsicher:** App wechseln, Handy in den Standby, kurz kein Netz: Niemand fliegt raus, das Spiel läuft danach einfach weiter. Die Identität und der Raum bleiben auf dem Handy gespeichert (bis 16 Stunden). Beendet iOS die App im Hintergrund, ist man beim nächsten Öffnen wieder im selben Raum. Ohne Netz zeigt die App „Verbinde wieder …“ und versucht es so lange weiter, bis es klappt. Eingaben, die man schickt, während der Host weg ist, warten und werden nachgeholt. Erst danach läuft die Spielzeit weiter, damit niemand ungerecht „zu spät“ ist. Unerwartete Anzeigefehler zeigen „Neu laden“ statt eines weißen Bildschirms. Das Handy des Hosts führt das Spiel: Ist der Host weg, pausiert alles, bis der Host zurück ist.
+- **Fotos werden nicht dauerhaft gespeichert:** Verlässt der Host den Raum (bzw. das beendete Spiel), werden alle Fotos der Runde gelöscht. Eigene „Fotos für später“ werden gelöscht, wenn man den Raum verlässt. Ein neues Testspiel startet immer ohne alte Fotos.
 - **Als App installieren:** iPhone: In Safari teilen → „Zum Home-Bildschirm“. Android/Chrome: Menü → „App installieren“. Dann startet BeerReal mit eigenem Icon im Vollbild ohne Browserleiste.
 - **Bots im Mehrspieler:** Der Host kann in der Lobby Bots hinzufügen (Name optional) und wieder entfernen. Sie spielen wie im Testmodus mit (abstimmen, verteilen, Missionen, Mini-Runden) und werden vom Handy des Hosts gesteuert – der muss also online bleiben.
 - **Fotos:** Kamera-Symbol oben rechts – jederzeit ein Foto machen (vorne/hinten, oder aus der Galerie) und mit der Runde teilen. Alle Fotos stehen unter „Fotos der Runde“ und am Ende bei der Auswertung; antippen = groß, gedrückt halten = speichern. Eigene Fotos (Host: alle) lassen sich löschen. Gespeichert werden sie verkleinert (≈ 100–250 KB) in der Firebase-Datenbank unter `rooms/<code>/photos` – dafür müssen die aktuellen Regeln aus `database.rules.json` veröffentlicht sein.

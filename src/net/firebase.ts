@@ -1,7 +1,7 @@
 import { BotDriver } from './botDriver';
 import { FirebasePhotos } from './photos';
 import { initializeApp } from 'firebase/app';
-import { browserSessionPersistence, connectAuthEmulator, getAuth, setPersistence, signInAnonymously } from 'firebase/auth';
+import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, getAuth, setPersistence, signInAnonymously } from 'firebase/auth';
 import {
   connectDatabaseEmulator,
   get,
@@ -43,6 +43,10 @@ import type { GameBackend, Session } from './types';
  */
 
 const TICK_MS = 1000;
+/** Nach dem Wiederverbinden so lange warten, bis die wartenden Aktionen angekommen sind */
+const CATCH_UP_MS = 2500;
+
+export const perTabIdentity = () => new URLSearchParams(location.search).has('tab');
 const HEARTBEAT_MS = 10_000;
 const JOIN_TIMEOUT_MS = 10_000;
 
@@ -61,8 +65,10 @@ function connect() {
       connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
       connectDatabaseEmulator(db, location.hostname, 9000);
     }
-    // Pro Tab eine eigene Identität – so kann man auch mit mehreren Tabs testen.
-    await setPersistence(auth, browserSessionPersistence);
+    // Identität bleibt auf dem Gerät gespeichert – auch wenn iOS die App im Hintergrund
+    // beendet, kommt man danach als derselbe Spieler zurück. Mit ?tab bekommt jeder Tab
+    // eine eigene Identität (zum Testen mit mehreren Tabs).
+    await setPersistence(auth, perTabIdentity() ? browserSessionPersistence : browserLocalPersistence);
     await auth.authStateReady();
     const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
     return { db, uid: user.uid };
@@ -97,6 +103,8 @@ class FirebaseHost extends BaseConnection {
   private unsubs: (() => void)[] = [];
   private timers: number[] = [];
   private written = { public: '', private: new Map<PlayerId, string>() };
+  /** Erst ticken, wenn verbunden und die in der Zwischenzeit geschickten Aktionen da sind */
+  private tickFrom = Infinity;
   private bots = new BotDriver(
     () => this.state,
     (a) => this.dispatch(a),
@@ -116,9 +124,25 @@ class FirebaseHost extends BaseConnection {
         this.offset = Number(snap.val()) || 0;
       }),
       onChildAdded(ref(db, roomPath(session.code, 'actions')), (snap) => this.onAction(snap)),
+      onValue(ref(db, '.info/connected'), (snap) => {
+        this.online = snap.val() === true;
+        this.tickFrom = this.online ? Date.now() + CATCH_UP_MS : Infinity;
+        if (this.online) {
+          this.heartbeat();
+          this.publish(true);
+        }
+      }),
     );
+    // Kam die App aus dem Hintergrund zurück, hat der Browser die Verbindung oft
+    // schon verloren, ohne es zu merken: kurz mit dem Ticken warten.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') this.tickFrom = Math.max(this.tickFrom, Date.now() + CATCH_UP_MS);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    this.unsubs.push(() => document.removeEventListener('visibilitychange', onVisible));
     this.timers.push(
       window.setInterval(() => {
+        if (Date.now() < this.tickFrom) return;
         this.dispatch({ type: 'tick' });
         this.bots.step();
       }, TICK_MS),
@@ -152,7 +176,14 @@ class FirebaseHost extends BaseConnection {
   }
 
   private dispatch(action: Action) {
-    const next = applyAction(this.state, action, { now: this.now(), rng: Math.random });
+    let next: GameState;
+    try {
+      next = applyAction(this.state, action, { now: this.now(), rng: Math.random });
+    } catch (err) {
+      // Ein Fehler beim Ticken darf das Spiel nicht anhalten
+      if (action.type === 'tick') return console.error(err);
+      throw err;
+    }
     if (next === this.state) return;
     this.state = next;
     this.publish();
@@ -233,6 +264,9 @@ class FirebaseClient extends BaseConnection {
       onValue(ref(db, roomPath(code, 'hostSeen')), (snap) => {
         if (typeof snap.val() === 'number') this.seen = (snap.val() as number) - this.offset;
       }),
+      onValue(ref(db, '.info/connected'), (snap) => {
+        this.online = snap.val() === true;
+      }),
     );
   }
 
@@ -254,8 +288,11 @@ class FirebaseClient extends BaseConnection {
     });
   }
 
-  /** Wartet, bis der Host uns in die Spielerliste aufgenommen hat. */
-  waitUntilJoined(): Promise<this> {
+  /**
+   * Wartet, bis der Host uns in die Spielerliste aufgenommen hat.
+   * Beim Wiederverbinden reicht der erste Zustand (auch wenn der Host gerade nicht da ist).
+   */
+  waitUntilJoined(resuming = false): Promise<this> {
     return new Promise((resolve, reject) => {
       const done = (fn: () => void) => {
         window.clearTimeout(timer);
@@ -268,7 +305,7 @@ class FirebaseClient extends BaseConnection {
         JOIN_TIMEOUT_MS,
       );
       const offView = this.subscribe((view) => {
-        if (view.players.some((p) => p.id === this.session.playerId)) done(() => resolve(this));
+        if (resuming || view.players.some((p) => p.id === this.session.playerId)) done(() => resolve(this));
       });
       const offError = this.onError((message) => done(() => (this.close(), reject(new Error(message)))));
     });
@@ -327,6 +364,6 @@ export const firebaseBackend: GameBackend = {
       if (!snap.exists()) throw new Error('Raum existiert nicht mehr.');
       return new FirebaseHost(session, db, JSON.parse(snap.val() as string) as GameState, await serverOffset(db));
     }
-    return new FirebaseClient(session, db).waitUntilJoined();
+    return new FirebaseClient(session, db).waitUntilJoined(true);
   },
 };

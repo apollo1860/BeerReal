@@ -64,6 +64,7 @@ export function Game({ view, conn, send, onLeave }: Props) {
   useBuzz(myOffer?.status === 'pending' ? `${myOffer.id}-${myOffer.round}` : undefined, [150]);
 
   const disconnected = !conn.session.isHost && Date.now() - conn.lastSeen() > 30_000;
+  const offline = useOfflineFor(conn, 5000);
 
   return (
     <div className="screen game">
@@ -95,7 +96,17 @@ export function Game({ view, conn, send, onLeave }: Props) {
 
       {conn instanceof BotConnection && <TestPanel conn={conn} view={view} now={now} />}
 
-      {disconnected && <div className="warning"><Ico e="⚠️" /> Keine Verbindung zum Host – hat der Host die App noch offen?</div>}
+      {offline ? (
+        <div className="warning">
+          <Ico e="⚠️" /> Keine Internetverbindung – das Spiel läuft weiter, du bist gleich automatisch zurück.
+        </div>
+      ) : (
+        disconnected && (
+          <div className="warning">
+            <Ico e="⚠️" /> Der Host ist gerade nicht in der App. Sobald der Host zurück ist, geht es genau hier weiter – eure Eingaben gehen nicht verloren.
+          </div>
+        )
+      )}
 
       {menu && (
         <section className="panel">
@@ -266,4 +277,13 @@ function useBuzz(key: string | undefined, pattern: number[]) {
     last.current = key;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+}
+
+/** true, wenn die Verbindung schon länger als ms weg ist (kurze Aussetzer nicht anzeigen). */
+function useOfflineFor(conn: RoomConnection, ms: number) {
+  const since = useRef<number | null>(null);
+  const online = conn.isOnline();
+  if (online) since.current = null;
+  else since.current ??= Date.now();
+  return !online && since.current !== null && Date.now() - since.current > ms;
 }

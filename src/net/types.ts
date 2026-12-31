@@ -19,6 +19,8 @@ export interface RoomConnection {
   onError(listener: (message: string) => void): () => void;
   /** Zeitpunkt der letzten Nachricht vom Host (für „Verbindung verloren“-Hinweis). */
   lastSeen(): number;
+  /** Besteht gerade eine Verbindung zum Server? */
+  isOnline(): boolean;
   /** Abweichung der lokalen Uhr zur Server-/Host-Uhr in ms (für Countdowns). */
   clockOffset(): number;
   send(action: ClientAction): void;

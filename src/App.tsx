@@ -21,7 +21,20 @@ export function App() {
   }, [error, clearError]);
 
   let screen;
-  if (!conn || !view) {
+  if ((!conn || !view) && game.reconnecting) {
+    screen = (
+      <div className="screen center">
+        <h1 className="center"><Logo /></h1>
+        <p>
+          Verbinde wieder mit Raum <strong>{game.reconnecting.code}</strong> …
+        </p>
+        <p className="muted small">Das Spiel läuft weiter. Sobald dein Handy wieder Internet hat, bist du automatisch zurück.</p>
+        <button className="btn ghost" onClick={game.cancelReconnect}>
+          Zur Startseite
+        </button>
+      </div>
+    );
+  } else if (!conn || !view) {
     screen = <Home busy={game.busy} onCreate={game.createRoom} onJoin={game.joinRoom} onTest={game.startTest} />;
   } else if (!view.players.some((p) => p.id === view.me)) {
     screen = (
@@ -62,5 +75,12 @@ export function App() {
 function EndPhotos({ conn, view }: { conn: RoomConnection; view: PlayerView }) {
   const [photos, store] = useRoomPhotos(conn);
   if (photos.length === 0) return null;
-  return <PhotoGallery photos={photos} store={store} me={view.me} isHost={view.hostId === view.me} />;
+  return (
+    <>
+      <PhotoGallery photos={photos} store={store} me={view.me} isHost={view.hostId === view.me} />
+      <p className="muted small center">
+        Die Fotos werden gelöscht, sobald der Host das Spiel verlässt. Wer eins behalten will: Foto öffnen und lange drauf drücken zum Speichern.
+      </p>
+    </>
+  );
 }

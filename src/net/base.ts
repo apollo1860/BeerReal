@@ -6,6 +6,12 @@ import type { RoomConnection, Session } from './types';
 export abstract class BaseConnection implements RoomConnection {
   protected view: PlayerView | null = null;
   protected seen = Date.now();
+  /** Verbindung zum Server (lokal immer true) */
+  protected online = true;
+
+  isOnline() {
+    return this.online;
+  }
   protected offset = 0;
   private listeners = new Set<(view: PlayerView) => void>();
   private errorListeners = new Set<(message: string) => void>();

@@ -73,6 +73,12 @@ export async function removeDraft(id: string): Promise<void> {
   notify();
 }
 
+/** Alle eigenen Entwürfe eines Raums löschen (wenn man das Spiel verlässt) */
+export async function clearDrafts(room: string): Promise<void> {
+  const all = await listDrafts(room);
+  await Promise.all(all.map((d) => removeDraft(d.id)));
+}
+
 export function onDraftsChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
