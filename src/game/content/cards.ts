@@ -99,14 +99,14 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('task', 'Gedankenverschmelzung: {p1} und {p2} zählen bis 3 und sagen gleichzeitig irgendein Wort. Dann versucht ihr – ohne Absprache – ein Wort zu finden, das zu euren beiden letzten Wörtern passt, und sagt es wieder gleichzeitig. Max. 5 Runden. Sagt ihr dasselbe Wort, verteilt ihr beide {n}. Sonst trinkt ihr beide {n}.', { sips: [2, 2] }),
   c('task', '{p1} sucht sich einen englischen Song aus, übersetzt den Refrain ins Deutsche (z. B. mit dem Handy) und liest ihn {p2} vor – ganz ohne Melodie. Erkennt {p2} den Song, darf {p2} {n} verteilen. Sonst trinkt {p2} {n}.', { sips: [2, 3] }),
   c('task', '{p1}, lies die letzte Nachricht vor, die du geschrieben hast – oder trink {n}.', { sips: [2, 4] }),
-  c('task', '{p1} muss bis zur nächsten Karte mit Akzent reden. Wer drauf reinfällt und lacht, trinkt 1.', {
-    until: { end: 'nextCard', label: '{p1} redet mit Akzent', text: '{p1} darf wieder ohne Akzent reden.' },
+  c('task', '{p1} muss die nächsten 10 Minuten mit Akzent reden. Wer drauf reinfällt und lacht, trinkt 1. Vergisst {p1} den Akzent: 1 Schluck.', {
+    timer: { label: 'Akzent', seconds: 600, auto: true },
   }),
   c('task', '{p1}, sing den Refrain eines Songs, den {p2} aussucht – oder trink {n}.', { sips: [2, 3] }),
   c('task', '{p1}, mach {p2} ein ehrliches Kompliment und eine ehrliche Kritik. Oder trink {n}.', { sips: [2, 3] }),
   c('task', '{p1}, tausch für die nächsten 3 Karten den Platz mit {p2}.'),
-  c('task', '{p1}, rede bis zur nächsten Karte nur in Reimen. Jeder Fehler: 1 Schluck.', {
-    until: { end: 'nextCard', label: '{p1} reimt', text: '{p1} darf wieder ohne Reime reden.' },
+  c('task', '{p1}, rede die nächsten 5 Minuten nur in Reimen. Jeder Fehler: 1 Schluck.', {
+    timer: { label: 'Nur Reime', seconds: 300, auto: true },
   }),
   c('task', '{p1}, zeig deine meistgenutzte App und die Bildschirmzeit von heute – oder trink {n}.', { sips: [2, 3] }),
   c('task', '{p1}, lass {p2} ein Wort aussuchen, das du in den nächsten 10 Minuten in jeden Satz einbauen musst.', { timer: { label: 'Wort einbauen', seconds: 600 } }),
@@ -144,8 +144,8 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('task', '{p1}, zähl alle Ex-Partner/innen an einer Hand ab. Reicht die Hand nicht: {n} Schlücke.', { sips: [2, 3] }),
   c('task', '{p1}, mach 20 Kniebeugen. Abgebrochen = {n} Schlücke.', { sips: [2, 3] }),
   c('task', '{p1}, lass {p2} deine nächste Nachricht an eine beliebige Person schreiben (harmlos!). Oder trink {n}.', { sips: [3, 4] }),
-  c('task', '{p1}, sprich bis zur nächsten Karte jeden mit „Sie“ an. Jeder Fehler: 1 Schluck.', {
-    until: { end: 'nextCard', label: '{p1} siezt alle', text: '{p1} darf wieder duzen.' },
+  c('task', '{p1}, sprich die nächsten 10 Minuten jeden mit „Sie“ an. Jeder Fehler: 1 Schluck.', {
+    timer: { label: 'Siezen', seconds: 600, auto: true },
   }),
   c('task', '{p1}, finde in 20 Sekunden ein Foto von dir als Kind auf deinem Handy. Nicht geschafft: {n} Schlücke.', { sips: [1, 2], timer: { label: 'Kinderfoto', seconds: 20 } }),
   c('task', '{p1}, sag das Alphabet rückwärts von Z bis P. Fehler: {n} Schlücke.', { sips: [1, 2] }),

@@ -447,8 +447,8 @@ function addCardTimer(s: GameState, ctx: EngineContext, card: ActiveCard, templa
     label: template.timer.label,
     text: card.text,
     durationMs,
-    // Regeln gelten sofort, Aufgaben-Timer startet man selbst
-    endsAt: card.kind === 'rule' ? ctx.now + durationMs : null,
+    // Regeln (und Daueraufgaben) gelten sofort, andere Aufgaben-Timer startet man selbst
+    endsAt: card.kind === 'rule' || template.timer.auto ? ctx.now + durationMs : null,
   };
   s.timers.push(timer);
   // Zu viele? Die ältesten fliegen raus.

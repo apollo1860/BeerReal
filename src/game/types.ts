@@ -54,7 +54,8 @@ export interface CardTemplate {
    * Karte mit eingebautem Timer. label = 2–3 Worte, wofür der Timer steht.
    * seconds fehlt bei Regeln: Die laufen zufällig 3–10 Minuten.
    */
-  timer?: { label: string; seconds?: number };
+  /** auto: läuft sofort los (sonst startet man Aufgaben-Timer selbst) */
+  timer?: { label: string; seconds?: number; auto?: boolean };
   /** Nur bei kind === 'split': die zwei Antworten */
   options?: [string, string];
   /** Varianten derselben Karte teilen sich eine Gruppe – pro Spiel kommt nur eine davon. */
