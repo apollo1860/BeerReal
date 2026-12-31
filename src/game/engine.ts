@@ -326,8 +326,14 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
         addFeed(s, ctx, '✅', `${me.name} hat „${offer.text}“ durchgezogen und verteilt ${sips(offer.reward)}!`);
       } else {
         offer.status = 'chickened';
-        drink(s, by, offer.reward);
-        addFeed(s, ctx, '🐔', `${me.name} hat gekniffen und trinkt selbst ${sips(offer.reward)}.`);
+        if (offer.fail) {
+          drink(s, by, offer.fail.self);
+          for (const p of s.players) if (p.id !== by) drink(s, p.id, offer.fail.others);
+          addFeed(s, ctx, '🐔', `${me.name} hat „${offer.text}“ nicht geschafft: ${me.name} trinkt ${sips(offer.fail.self)}, alle anderen ${sips(offer.fail.others)}.`);
+        } else {
+          drink(s, by, offer.reward);
+          addFeed(s, ctx, '🐔', `${me.name} hat gekniffen und trinkt selbst ${sips(offer.reward)}.`);
+        }
       }
       return s;
     }
@@ -824,6 +830,7 @@ export function issueOffer(s: GameState, ctx: EngineContext): Offer | null {
     id: nextId(s, 'o'),
     templateId: template.id,
     text: template.text,
+    ...(template.fail ? { fail: template.fail } : {}),
     targetIds: [],
     reward: randRange(ctx.rng, template.reward),
     playerId: player.id,

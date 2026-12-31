@@ -156,6 +156,8 @@ export interface OfferTemplate {
   text: string;
   reward: [number, number];
   spicy?: boolean;
+  /** Eigener Ausgang bei „nicht geschafft“: du trinkst self, alle anderen others */
+  fail?: { self: number; others: number };
 }
 
 export type OfferStatus = 'pending' | 'accepted' | 'done' | 'chickened' | 'vanished';
@@ -176,6 +178,8 @@ export interface Offer {
   issuedAt: number;
   respondBy: number;
   resolvedAt?: number;
+  /** Eigener Ausgang bei „nicht geschafft“ (sonst trinkt man die Belohnung selbst) */
+  fail?: { self: number; others: number };
 }
 
 // ---------------------------------------------------------------------------

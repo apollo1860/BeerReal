@@ -19,7 +19,10 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
           right={<Timer offer={offer} now={now} paused={paused} full />}
         />
         <p className="offer-text">{offer.text}</p>
-        <p className="reward">Belohnung: {sips(offer.reward)} verteilen</p>
+        <p className="reward">
+          Belohnung: {sips(offer.reward)} verteilen
+          {offer.fail && ` · Nicht geschafft: du trinkst ${sips(offer.fail.self)}, alle anderen ${sips(offer.fail.others)}`}
+        </p>
         <div className="row">
           <button className="btn primary" onClick={() => send({ type: 'respondOffer', offerId: offer.id, accept: true })}>
             Annehmen
@@ -39,13 +42,17 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
         <span><Ico e="🤝" /> Angenommen – jetzt durchziehen!</span>
       </div>
       <p className="offer-text">{offer.text}</p>
-      <p className="reward">Danach darfst du {sips(offer.reward)} verteilen. Kneifen = {sips(offer.reward)} selbst trinken.</p>
+      <p className="reward">
+        {offer.fail
+          ? `Geschafft: ${sips(offer.reward)} verteilen. Nicht geschafft: du trinkst ${sips(offer.fail.self)}, alle anderen ${sips(offer.fail.others)}.`
+          : `Danach darfst du ${sips(offer.reward)} verteilen. Kneifen = ${sips(offer.reward)} selbst trinken.`}
+      </p>
       <div className="row">
         <button className="btn primary" onClick={() => send({ type: 'completeOffer', offerId: offer.id, done: true })}>
           <Ico e="✅" /> Erledigt
         </button>
         <button className="btn ghost" onClick={() => send({ type: 'completeOffer', offerId: offer.id, done: false })}>
-          <Ico e="🐔" /> Gekniffen
+          <Ico e="🐔" /> {offer.fail ? 'Nicht geschafft' : 'Gekniffen'}
         </button>
       </div>
     </section>

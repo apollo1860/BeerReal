@@ -578,3 +578,29 @@ describe('Missionen mit eigenem Timer', () => {
     expect(publicView(g.state).missions.some((m) => m.id === 'my')).toBe(false);
   });
 });
+
+describe('Angebot mit eigenem Ausgang', () => {
+  it('nicht geschafft: man selbst trinkt 4, alle anderen 2', () => {
+    const g = setup(3);
+    g.act({ type: 'start', by: 'p1' });
+    const before = g.state.players.map((p) => p.stats.sipsDrunk);
+    g.state.offers.push({
+      id: 'ox',
+      templateId: 't',
+      text: 'Mal alle Spieler der Runde.',
+      targetIds: [],
+      reward: 4,
+      playerId: 'p2',
+      declinedBy: [],
+      escalationsLeft: 0,
+      round: 1,
+      status: 'accepted',
+      issuedAt: 0,
+      respondBy: 0,
+      fail: { self: 4, others: 2 },
+    });
+    g.act({ type: 'completeOffer', by: 'p2', offerId: 'ox', done: false });
+    const diff = g.state.players.map((p, i) => p.stats.sipsDrunk - before[i]);
+    expect(diff).toEqual([2, 4, 2]);
+  });
+});

@@ -32,6 +32,7 @@ export const OFFER_TEMPLATES: OfferTemplate[] = [
   o('Lass {t} eine WhatsApp-Statusmeldung für dich schreiben.', [2, 3]),
   o('Trink eine kleine Mische (0,25 l), die die Gruppe mixt.', [2, 4]),
   o('Lies deine letzten 3 Google-Suchen laut vor.', [1, 3]),
+  o('Mal alle Spieler der Runde. Am Ende muss bei jeder Zeichnung mindestens die Hälfte der Runde erkennen, wer das sein soll. Nicht geschafft: Alle trinken 2, du 4.', [4, 4], { fail: { self: 4, others: 2 } }),
   o('Tanz 30 Sekunden zu einem Lied, das die Runde aussucht.', [1, 2]),
   o('Mach eine Minute lang alles nach, was {t} macht – wie ein Spiegel.', [1, 2]),
   o('Trag {t} Huckepack einmal durch den Raum.', [2, 3]),
