@@ -47,5 +47,6 @@ export const OFFER_TEMPLATES: OfferTemplate[] = [
   o('Blinde Präsentation: Lass dir von ChatGPT oder Claude mit dem Prompt unten eine PowerPoint erstellen und präsentier sie direkt vor der Runde – ohne sie vorher anzuschauen. Du darfst nicht aus der Rolle fallen.', [3, 4], {
     copy: 'Erstelle eine PowerPoint aus 10 Slides zu einem fiktiven und völlig abstrusen Thema, das ich gleich vor Freunden vorstellen muss, ohne Ahnung zu haben, was kommt. Spoiler mich nicht!',
   }),
+  o('Lauf auf der Stelle, bis dein Getränk leer ist – nicht stehen bleiben! Zum Beweis hältst du am Ende das leere Glas über den Kopf.', [1, 1]),
   o('Die Runde nennt ein zufälliges Datum. Such in deiner Galerie das Foto, das am nächsten dran ist, und stellt es mit der BeerReal-Kamera nach – dann in der Gruppe teilen.', [2, 3]),
 ];
