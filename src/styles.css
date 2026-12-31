@@ -2043,8 +2043,12 @@ input:not([type='checkbox']):focus {
   padding: 18px 16px 22px;
 }
 
-.camera-controls .btn {
-  flex: 1;
+.camera .camera-controls .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .camera-shutter {
@@ -2611,4 +2615,39 @@ input:not([type='checkbox']):focus {
 
 .self-timer.btn {
   width: 100%;
+}
+
+/* Foto-Entwürfe */
+.camera-drafts {
+  min-width: 40px;
+  text-align: right;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffd60a;
+  transition: transform 0.2s;
+}
+
+.camera-drafts.flash {
+  transform: scale(1.25);
+}
+
+.camera-controls .btn {
+  flex: 1;
+}
+
+.drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px dashed rgba(255, 214, 10, 0.5);
+}
+
+.drafts-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.photo-viewer-bar .btn {
+  flex: 1;
 }

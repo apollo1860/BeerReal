@@ -105,6 +105,7 @@ function NEW_MISSIONS(): MissionTemplate[] {
     ...solo('cheers-each', 'Stoß mit jeder Person in der Runde einzeln an, ohne dass jemand fragt, warum.', { ...MEDIUM, proof: 'Zeuge' }),
     ...both('fetch-me', 'Bring {t} dazu, aufzustehen und dir etwas zu holen.', 'Bring jemanden dazu, aufzustehen und dir etwas zu holen.', { ...MEDIUM, proof: 'Zeuge' }),
     ...both('compliment', 'Bring {t} dazu, dir ein Kompliment zu machen.', 'Bring jemanden dazu, dir ein Kompliment zu machen.', { ...EASY, proof: 'Zeuge' }),
+    ...solo('drinking-everyone', 'Mach mit der BeerReal-Kamera von jeder Person in der Runde heimlich ein Foto, während sie trinkt. Heb sie mit „Für später“ auf und teil sie erst, wenn du alle hast.', { ...HARD, proof: 'Fotos teilen' }),
     // Bewegung
     ...solo('circle-twice', 'Geh zweimal hintereinander einmal komplett um etwas herum, das mindestens 1 m lang ist (Tisch, Sofa, Auto …) – ohne dass jemand fragt, was du machst.', { ...EASY, proof: 'Zeuge' }),
     ...solo('squats', 'Mach unbemerkt 10 Kniebeugen – z. B. „beim Schuhebinden“ oder hinter dem Sofa.', { ...EASY, proof: 'Zeuge' }),

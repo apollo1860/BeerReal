@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { addDraft, listDrafts, onDraftsChange, removeDraft, type Draft } from '../net/drafts';
 import type { Photo, PhotoStore } from '../net/photos';
 import type { RoomConnection } from '../net/types';
 import { Ico } from './Icon';
@@ -40,8 +41,26 @@ export function useRoomPhotos(conn: RoomConnection): [Photo[], PhotoStore] {
   return [photos, store];
 }
 
+/** Eigene, noch nicht geteilte Fotos dieses Raums (nur auf diesem Gerät). */
+export function useDrafts(room: string): Draft[] {
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const load = () => void listDrafts(room).then((d) => alive && setDrafts(d));
+    load();
+    const off = onDraftsChange(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [room]);
+  return drafts;
+}
+
 /** Kamera: Live-Bild, Auslösen, Vorne/Hinten wechseln. Ohne Kamera-Zugriff: Foto-Auswahl des Handys. */
-export function CameraSheet({ store, onClose }: { store: PhotoStore; onClose: () => void }) {
+export function CameraSheet({ store, room, onClose }: { store: PhotoStore; room: string; onClose: () => void }) {
+  const drafts = useDrafts(room);
+  const [savedFlash, setSavedFlash] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
@@ -90,6 +109,22 @@ export function CameraSheet({ store, onClose }: { store: PhotoStore; onClose: ()
     }
   };
 
+  /** Für später aufheben – Kamera bleibt offen für das nächste Foto */
+  const keep = async () => {
+    if (!shot) return;
+    setBusy(true);
+    try {
+      await addDraft(room, shot);
+      setShot(null);
+      setSavedFlash(true);
+      window.setTimeout(() => setSavedFlash(false), 1500);
+    } catch {
+      setError('Speichern hat nicht geklappt.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const share = async () => {
     if (!shot) return;
     setBusy(true);
@@ -111,7 +146,9 @@ export function CameraSheet({ store, onClose }: { store: PhotoStore; onClose: ()
           ✕
         </button>
         <span className="camera-title">Foto für die Runde</span>
-        <span className="camera-spacer" />
+        <span className={`camera-drafts ${savedFlash ? 'flash' : ''}`} title="Noch nicht geteilte Fotos">
+          {drafts.length > 0 ? `${drafts.length} für später` : ''}
+        </span>
       </div>
 
       <div className="camera-view">
@@ -138,8 +175,11 @@ export function CameraSheet({ store, onClose }: { store: PhotoStore; onClose: ()
             <button className="btn ghost" disabled={busy} onClick={() => setShot(null)}>
               Nochmal
             </button>
+            <button className="btn" disabled={busy} onClick={keep}>
+              Für später
+            </button>
             <button className="btn primary" disabled={busy} onClick={share}>
-              {busy ? 'Lädt hoch …' : 'Mit der Runde teilen'}
+              {busy ? 'Lädt hoch …' : 'Teilen'}
             </button>
           </>
         ) : (
@@ -171,6 +211,67 @@ export function CameraSheet({ store, onClose }: { store: PhotoStore; onClose: ()
         }}
       />
     </div>
+  );
+}
+
+/** Eigene Entwürfe: einzeln oder alle auf einmal teilen, oder löschen. Nur für einen selbst sichtbar. */
+export function DraftsPanel({ store, room }: { store: PhotoStore; room: string }) {
+  const drafts = useDrafts(room);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Draft | null>(null);
+  if (drafts.length === 0) return null;
+
+  const shareOne = async (d: Draft) => {
+    await store.add(d.data);
+    await removeDraft(d.id);
+  };
+  const run = async (job: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await job();
+    } catch (e) {
+      console.error(e);
+      setError('Hochladen hat nicht geklappt. Verbindung prüfen und nochmal versuchen.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="panel drafts">
+      <div className="drafts-head">
+        <strong>
+          <Ico e="📷" /> Deine Fotos für später ({drafts.length})
+        </strong>
+        <span className="muted small">Nur du siehst sie, bis du sie teilst.</span>
+      </div>
+      <div className="photo-grid">
+        {drafts.map((d) => (
+          <button key={d.id} className="photo-thumb" onClick={() => setOpen(d)}>
+            <img src={d.data} alt="Entwurf" />
+          </button>
+        ))}
+      </div>
+      {error && <p className="camera-error">{error}</p>}
+      <button className="btn primary" disabled={busy} onClick={() => run(async () => { for (const d of drafts) await shareOne(d); })}>
+        {busy ? 'Lädt hoch …' : drafts.length > 1 ? `Alle ${drafts.length} mit der Runde teilen` : 'Mit der Runde teilen'}
+      </button>
+      {open && (
+        <div className="photo-viewer" onClick={() => setOpen(null)}>
+          <img src={open.data} alt="Entwurf" />
+          <div className="photo-viewer-bar" onClick={(e) => e.stopPropagation()}>
+            <button className="btn ghost" disabled={busy} onClick={() => void removeDraft(open.id).then(() => setOpen(null))}>
+              Löschen
+            </button>
+            <button className="btn primary" disabled={busy} onClick={() => run(() => shareOne(open)).then(() => setOpen(null))}>
+              Teilen
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

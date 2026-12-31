@@ -1,5 +1,5 @@
 import { MiniIntro } from './MiniIntro';
-import { CameraSheet, PhotoGallery, useRoomPhotos } from './Photos';
+import { CameraSheet, DraftsPanel, PhotoGallery, useRoomPhotos } from './Photos';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNow, useWakeLock } from '../hooks/useGame';
 import type { ClientAction, PlayerView } from '../game/types';
@@ -206,9 +206,10 @@ export function Game({ view, conn, send, onLeave }: Props) {
 
       <OpenOffers view={view} now={now} paused={offersPaused(view)} />
       <Feed view={view} />
+      <DraftsPanel store={photoStore} room={view.code} />
       <PhotoGallery photos={photos} store={photoStore} me={view.me} isHost={isHost} collapsible />
 
-      {cameraOpen && <CameraSheet store={photoStore} onClose={() => setCameraOpen(false)} />}
+      {cameraOpen && <CameraSheet store={photoStore} room={view.code} onClose={() => setCameraOpen(false)} />}
       {exitOpen && (
         <div className="sheet-backdrop" onClick={() => setExitOpen(false)}>
           <section className="sheet exit-sheet" onClick={(e) => e.stopPropagation()}>
