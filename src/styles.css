@@ -2651,3 +2651,54 @@ input:not([type='checkbox']):focus {
 .photo-viewer-bar .btn {
   flex: 1;
 }
+
+/* Whiteboard */
+.wb-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+.wb-tools .chip.active {
+  background: #fff;
+  color: #000;
+}
+
+.wb-pen {
+  width: 40px;
+  justify-content: center;
+}
+
+.wb-dot {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.wb-paper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.wb-paper canvas {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wb-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b0b0b0;
+  pointer-events: none;
+}
