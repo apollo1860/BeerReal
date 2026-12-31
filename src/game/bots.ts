@@ -1,4 +1,5 @@
 import { NUMBER_DUEL } from './minigames/numberduel';
+import { TWO_MINDS, twoMindsTeam } from './minigames';
 import { buildRace } from './minigames/horses';
 import { solution } from './minigames/challenge';
 import { glasklarQuestionIfLoaded } from './minigames/glasklarData';
@@ -162,6 +163,14 @@ function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => nu
       if (m.phase === 'guess' && !m.guesses[me]) return { a: 'guess', guess: chance(rng, 0.5) ? 'earlier' : 'later' };
       if (m.phase === 'reveal' && isHost) return { a: 'next' };
       return null;
+    case 'twominds': {
+      const team = twoMindsTeam(m);
+      const jitter = (botSeed(me, `${m.id}-${m.round}`) % 1500);
+      if (m.phase === 'ready') return m.teams[team].includes(me) && now > m.readyAt + 2500 + jitter ? { a: 'draw', round: m.round } : null;
+      // Das andere Team meldet, ob es geklappt hat
+      if (m.teams[1 - team].includes(me) && now > m.revealedAt + TWO_MINDS.countdownMs + 2000 + jitter) return { a: 'same', round: m.round, same: rng() < 0.4 };
+      return null;
+    }
     case 'numberduel': {
       if (!m.duelists.includes(me)) return null;
       const other = m.duelists[0] === me ? m.duelists[1] : m.duelists[0];

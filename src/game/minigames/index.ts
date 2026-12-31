@@ -2,6 +2,7 @@ import { ABC_CATEGORIES } from '../content/abc';
 import { GLASKLAR_QUESTIONS } from '../content/glasklar';
 import { IMPOSTER_CATEGORIES } from '../content/imposter';
 import { SONGS } from '../content/songs';
+import { TWO_MINDS_CATEGORIES } from '../content/twominds';
 import { pick, randInt, shuffle } from '../random';
 import {
   GameError,
@@ -20,6 +21,7 @@ import {
   type TimelineGuess,
   type TimelineMini,
   NumberDuelMini,
+  TwoMindsMini,
 } from '../types';
 import { GLASKLAR_CONFIG, computeFills, drinkSips } from './glasklar';
 import { CHALLENGE_CONFIG, cleanValue, formatDiff, isChallengeKind, makePuzzle, rankChallenge } from './challenge';
@@ -50,6 +52,7 @@ export const MINI_GAMES: MiniInfo[] = [
   { kind: 'memory', name: 'Memory', icon: '🃏', tagline: 'Alle Paare finden – wer am längsten braucht, trinkt.', minPlayers: 2 },
   { kind: 'beerfill', name: 'Bierglas füllen', icon: '🍺', tagline: 'Blind genau die Zielmenge einschenken.', minPlayers: 2 },
   { kind: 'timestop', name: 'Time Stop', icon: '⏱', tagline: 'Blind genau bei der Zielzeit stoppen.', minPlayers: 2 },
+  { kind: 'twominds', name: '2 Dumme 1 Gedanke', icon: '🧠', tagline: 'Zwei Teams, eine Kategorie – 3, 2, 1, sagt alle dasselbe!', minPlayers: 4 },
   { kind: 'numberduel', name: 'Zahlen-Duell', icon: '🎲', tagline: 'Gebt euch eine geheime Zahl und erratet eure mit max. 7 Fragen.', minPlayers: 2 },
 ];
 
@@ -195,6 +198,24 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
       mini = { ...base, kind, phase: 'play', puzzle: makePuzzle(kind, ctx.rng), answers: {}, lastCallAt: null } satisfies ChallengeMini;
       break;
     }
+    case 'twominds': {
+      const order = shuffle(ctx.rng, s.players).map((p) => p.id);
+      const half = Math.ceil(order.length / 2);
+      mini = {
+        ...base,
+        kind,
+        teams: [order.slice(0, half), order.slice(half)],
+        round: 0,
+        rounds: TWO_MINDS.roundsPerTeam * 2,
+        phase: 'ready',
+        category: '',
+        revealedAt: 0,
+        readyAt: ctx.now,
+        hits: [0, 0],
+        log: [],
+      } satisfies TwoMindsMini;
+      break;
+    }
     case 'numberduel': {
       const [a, b] = shuffle(ctx.rng, s.players).map((p) => p.id);
       mini = {
@@ -256,6 +277,8 @@ export function miniMove(s: GameState, ctx: EngineContext, h: MiniHelpers, by: P
       return timelineMove(s, ctx, h, mini, by, move, requireHost);
     case 'horses':
       return horsesMove(s, ctx, mini, by, move, requireHost);
+    case 'twominds':
+      return twoMindsMove(s, ctx, h, mini, move, requireHost);
     case 'numberduel':
       return numberDuelMove(s, ctx, h, mini, by, move, requireHost);
     default:
@@ -324,6 +347,63 @@ function resolveChallenge(s: GameState, ctx: EngineContext, h: MiniHelpers, m: C
 
 function invalid(): never {
   throw new GameError('Das passt gerade nicht.');
+}
+
+// ---------------------------------------------------------------- 2 Dumme 1 Gedanke
+
+export const TWO_MINDS = {
+  roundsPerTeam: 3,
+  /** pro Treffer trinkt jedes Mitglied des anderen Teams so viele Schlücke */
+  sipsPerHit: 2,
+  /** 3-2-1 dauert so lange, erst danach kann gemeldet werden */
+  countdownMs: 3000,
+};
+
+/** Team (0/1), das in dieser Runde dran ist */
+export const twoMindsTeam = (m: TwoMindsMini): 0 | 1 => (m.round % 2) as 0 | 1;
+
+function twoMindsMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: TwoMindsMini, move: MiniMove, requireHost: () => void) {
+  switch (move.a) {
+    case 'draw': {
+      if (move.round !== m.round || m.phase !== 'ready') return; // doppelt getippt
+      m.category = freshPick(s, ctx, TWO_MINDS_CATEGORIES, (c) => `tm:${c}`);
+      m.phase = 'say';
+      m.revealedAt = ctx.now;
+      return;
+    }
+    case 'same': {
+      if (move.round !== m.round || m.phase !== 'say') return;
+      const team = twoMindsTeam(m);
+      m.log.push({ team, category: m.category, same: move.same });
+      if (move.same) m.hits[team]++;
+      m.round++;
+      m.phase = 'ready';
+      m.category = '';
+      m.readyAt = ctx.now;
+      if (m.round >= m.rounds) resolveTwoMinds(s, ctx, h, m);
+      return;
+    }
+    case 'resolve':
+      requireHost();
+      resolveTwoMinds(s, ctx, h, m);
+      return;
+    default:
+      invalid();
+  }
+}
+
+function resolveTwoMinds(s: GameState, ctx: EngineContext, h: MiniHelpers, m: TwoMindsMini) {
+  const sips: Record<PlayerId, number> = {};
+  ([0, 1] as const).forEach((team) => {
+    const n = m.hits[team] * TWO_MINDS.sipsPerHit;
+    if (n > 0) for (const id of m.teams[1 - team]) if (s.players.some((p) => p.id === id)) sips[id] = (sips[id] ?? 0) + n;
+  });
+  const [a, b] = m.hits;
+  const text =
+    a === 0 && b === 0
+      ? 'Keine einzige Gedankenübertragung – niemand trinkt.'
+      : `Team 1 hatte ${a}×, Team 2 ${b}× denselben Gedanken.`;
+  finish(s, ctx, h, m, { sips, give: {}, text });
 }
 
 // ---------------------------------------------------------------- Zahlen-Duell
@@ -711,6 +791,10 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
       delete m.guesses[id];
       delete m.tally[id];
       if (m.phase === 'guess' && s.players.length > 0 && s.players.every((p) => m.guesses[p.id])) revealSong(s, h, m);
+      return;
+    case 'twominds':
+      m.teams = [m.teams[0].filter((p) => p !== id), m.teams[1].filter((p) => p !== id)];
+      if (m.teams.some((t) => t.length < 2)) resolveTwoMinds(s, ctx, h, m);
       return;
     case 'numberduel':
       if (m.duelists.includes(id)) finish(s, ctx, h, m, { sips: {}, give: {}, text: 'Jemand aus dem Duell ist gegangen – Runde ohne Wertung.' });

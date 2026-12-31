@@ -252,7 +252,7 @@ export interface Settings {
 
 export type ChallengeKind = 'addition' | 'money' | 'memory' | 'beerfill' | 'timestop';
 
-export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | 'numberduel' | ChallengeKind;
+export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | 'numberduel' | 'twominds' | ChallengeKind;
 
 export interface MiniResult {
   /** Wer trinkt wie viel */
@@ -395,7 +395,30 @@ export interface NumberDuelMini extends MiniBase {
   early?: PlayerId;
 }
 
-export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini | NumberDuelMini;
+/**
+ * 2 Dumme 1 Gedanke: Zwei Teams, abwechselnd je 3 Kategorien. Das Team zählt von 3 runter
+ * und alle sagen gleichzeitig etwas. Sagen alle dasselbe, trinkt das andere Team.
+ */
+export interface TwoMindsMini extends MiniBase {
+  kind: 'twominds';
+  teams: [PlayerId[], PlayerId[]];
+  /** 0 … rounds-1; gerade = Team 1, ungerade = Team 2 */
+  round: number;
+  rounds: number;
+  phase: 'ready' | 'say';
+  /** Kategorie der laufenden Runde (in Phase 'say') */
+  category: string;
+  /** Zeitpunkt, ab dem 3-2-1 runterzählt */
+  revealedAt: number;
+  /** seit wann auf „Kategorie ziehen“ gewartet wird */
+  readyAt: number;
+  /** Erfolge je Team */
+  hits: [number, number];
+  /** Verlauf: Kategorie + ob es geklappt hat */
+  log: { team: 0 | 1; category: string; same: boolean }[];
+}
+
+export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini | NumberDuelMini | TwoMindsMini;
 
 export type MiniMove =
   | { a: 'answer'; text: string }
@@ -414,7 +437,10 @@ export type MiniMove =
   /** Zahlen-Duell: Zahl für die andere Person vergeben / Frage gestellt / raten */
   | { a: 'assign'; value: number }
   | { a: 'asked' }
-  | { a: 'duelGuess'; value: number };
+  | { a: 'duelGuess'; value: number }
+  /** 2 Dumme 1 Gedanke: Kategorie ziehen / Ergebnis melden (round gegen Doppeltippen) */
+  | { a: 'draw'; round: number }
+  | { a: 'same'; round: number; same: boolean };
 
 export type Phase = 'lobby' | 'playing' | 'ended';
 

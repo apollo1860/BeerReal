@@ -1,4 +1,4 @@
-import { ALL_MINI_KINDS } from './minigames';
+import { ALL_MINI_KINDS, MINI_GAMES } from './minigames';
 import { describe, expect, it, vi } from 'vitest';
 import { BOT_NAMES, botDecide, newBotMemory, type BotMemory } from './bots';
 import { applyAction, createGame } from './engine';
@@ -65,11 +65,12 @@ describe('Bots im Autopiloten', () => {
     for (const o of s.offers) expect(o.round).toBeLessThanOrEqual(6);
   });
 
-  it('funktioniert auch zu zweit (ohne Imposter)', () => {
+  it('funktioniert auch zu zweit (ohne Imposter und Team-Spiele)', () => {
     const { rejected, kinds, cards } = simulate(2, 9, 45);
     expect(rejected).toEqual([]);
     expect(cards).toBeGreaterThan(50);
     expect(kinds.has('imposter')).toBe(false);
-    expect(kinds.size).toBe(ALL_MINI_KINDS.length - 1);
+    expect(kinds.has('twominds')).toBe(false);
+    expect(kinds.size).toBe(MINI_GAMES.filter((m) => m.minPlayers <= 2).length);
   });
 });

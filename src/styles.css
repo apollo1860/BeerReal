@@ -3224,3 +3224,61 @@ input:not([type='checkbox']):focus {
 .copy-box .btn {
   align-self: flex-start;
 }
+
+/* 2 Dumme 1 Gedanke */
+.tm-teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.tm-team {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.tm-team.active {
+  border-color: var(--accent, #ffd60a);
+  box-shadow: 0 0 0 1px var(--accent, #ffd60a) inset;
+}
+.tm-team.mine strong::after {
+  content: ' (dein Team)';
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.tm-round {
+  margin: 4px 0 10px;
+}
+.tm-category {
+  font-size: 1.8rem;
+  font-weight: 800;
+  text-align: center;
+  padding: 14px 10px 4px;
+  line-height: 1.15;
+}
+.tm-count {
+  font-size: 3.4rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: pop 0.3s ease-out;
+}
+.tm-count.go {
+  font-size: 2.2rem;
+  color: #30d158;
+}
+.tm-log {
+  margin: 12px 0 4px;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

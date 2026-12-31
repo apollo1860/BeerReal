@@ -14,6 +14,7 @@ import {
   type ImposterMini,
   type MiniKind,
   type NumberDuelMini,
+  type TwoMindsMini,
   type TimelineMini,
 } from './types';
 import { privateView, publicView, viewFor } from './view';
@@ -470,5 +471,31 @@ describe('Zahlen-Duell', () => {
   it('Zuschauer*innen können nicht mitspielen', () => {
     const { g, spectator } = duel();
     expect(() => g.move(spectator, { a: 'asked' })).toThrow('zu');
+  });
+});
+
+describe('2 Dumme 1 Gedanke', () => {
+  it('teilt in Teams, 3 Runden je Team, das andere Team trinkt je Treffer', () => {
+    const g = setup(5);
+    const m = g.start('twominds') as unknown as TwoMindsMini;
+    expect(m.teams[0]).toHaveLength(3);
+    expect(m.teams[1]).toHaveLength(2);
+    const cur = () => g.state.mini as unknown as TwoMindsMini;
+    const before = Object.fromEntries(g.ids().map((id) => [id, g.sips(id)]));
+    const results = [true, false, false, true, false, true]; // Team 1: 1 Treffer, Team 2: 2 Treffer
+    const cats = new Set<string>();
+    results.forEach((same, round) => {
+      g.move('p2', { a: 'draw', round });
+      g.move('p3', { a: 'draw', round }); // doppelt → ignoriert
+      cats.add(cur().category);
+      g.move('p4', { a: 'same', round, same });
+      g.move('p4', { a: 'same', round, same }); // doppelt → ignoriert
+    });
+    expect(cats.size).toBe(6);
+    const r = cur().result!;
+    expect(r).toBeDefined();
+    for (const id of m.teams[0]) expect(r.sips[id]).toBe(4);
+    for (const id of m.teams[1]) expect(r.sips[id]).toBe(2);
+    for (const id of g.ids()) expect(g.sips(id) - before[id]).toBe(r.sips[id]);
   });
 });

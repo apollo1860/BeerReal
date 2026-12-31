@@ -46,6 +46,8 @@ export function publicMini(m: MiniGame | null | undefined): MiniGame | null {
     }
     case 'horses':
       return m.phase === 'bet' ? { ...m, seed: 0, bets: maskValues(m.bets) } : m;
+    case 'twominds':
+      return m;
     case 'numberduel': {
       // Zahlen und Tipps geheim – man sieht nur, wer schon etwas eingegeben hat (0)
       const zero = (rec: Record<string, number>) => Object.fromEntries(Object.keys(rec).map((k) => [k, 0]));
@@ -95,6 +97,7 @@ export function privateMini(m: MiniGame | null | undefined, me: PlayerId, hostId
     }
     case 'imposter':
     case 'abc':
+    case 'twominds':
       return null;
     default:
       return typeof m.answers[me] === 'number' ? { id: m.id, answers: { [me]: m.answers[me] } } : null;
