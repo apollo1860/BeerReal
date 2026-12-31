@@ -20,7 +20,6 @@ export const TWO_MINDS_CATEGORIES: string[] = [
   'Olympische Disziplin',
   'Musikinstrument',
   'Deutscher Rapper',
-  'Popstar',
   'Disney-Film',
   'Superheld',
   'Serie auf Netflix',
@@ -52,7 +51,6 @@ export const TWO_MINDS_CATEGORIES: string[] = [
   'Verkehrsmittel',
   'Blume',
   'Baum',
-  'Märchenfigur',
   'Kontinent',
   'Tier auf dem Bauernhof',
   'Vogel',
@@ -60,4 +58,6 @@ export const TWO_MINDS_CATEGORIES: string[] = [
   'Schuhmarke',
   'Fluggesellschaft',
   'Zahl von 1 bis 10',
+  'Ozean',
+  'Schachfigur',
 ];
