@@ -107,6 +107,7 @@ function NEW_MISSIONS(): MissionTemplate[] {
     ...both('fetch-me', 'Bring {t} dazu, aufzustehen und dir etwas zu holen.', 'Bring jemanden dazu, aufzustehen und dir etwas zu holen.', { ...MEDIUM, proof: 'Zeuge' }),
     ...both('compliment', 'Bring {t} dazu, dir ein Kompliment zu machen.', 'Bring jemanden dazu, dir ein Kompliment zu machen.', { ...EASY, proof: 'Zeuge' }),
     ...solo('drinking-everyone', 'Mach mit der BeerReal-Kamera von jeder Person in der Runde heimlich ein Foto, während sie trinkt. Heb sie mit „Für später“ auf und teil sie erst, wenn du alle hast.', { ...HARD, proof: 'Fotos teilen' }),
+    ...solo('secret-portrait', 'Zeichne heimlich auf dem Whiteboard (✏️ oben) eine Person aus der Runde und teil das Bild. Errät die Runde innerhalb von 2 Minuten, wer das sein soll, hast du es geschafft.', { ...MEDIUM, proof: 'Bild teilen' }),
     // Bewegung
     ...solo('circle-twice', 'Geh zweimal hintereinander einmal komplett um etwas herum, das mindestens 1 m lang ist (Tisch, Sofa, Auto …) – ohne dass jemand fragt, was du machst.', { ...EASY, proof: 'Zeuge' }),
     ...solo('squats', 'Mach unbemerkt 10 Kniebeugen – z. B. „beim Schuhebinden“ oder hinter dem Sofa.', { ...EASY, proof: 'Zeuge' }),

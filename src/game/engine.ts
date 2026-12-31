@@ -329,7 +329,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
         if (offer.fail) {
           drink(s, by, offer.fail.self);
           for (const p of s.players) if (p.id !== by) drink(s, p.id, offer.fail.others);
-          addFeed(s, ctx, '🐔', `${me.name} hat „${offer.text}“ nicht geschafft: ${me.name} trinkt ${sips(offer.fail.self)}, alle anderen ${sips(offer.fail.others)}.`);
+          addFeed(s, ctx, '🐔', `${me.name} hat „${offer.text}“ nicht geschafft: ${me.name} trinkt ${sips(offer.fail.self)}${offer.fail.others ? `, alle anderen ${sips(offer.fail.others)}` : ''}.`);
         } else {
           drink(s, by, offer.reward);
           addFeed(s, ctx, '🐔', `${me.name} hat gekniffen und trinkt selbst ${sips(offer.reward)}.`);

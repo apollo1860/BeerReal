@@ -21,7 +21,7 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
         <p className="offer-text">{offer.text}</p>
         <p className="reward">
           Belohnung: {sips(offer.reward)} verteilen
-          {offer.fail && ` · Nicht geschafft: du trinkst ${sips(offer.fail.self)}, alle anderen ${sips(offer.fail.others)}`}
+          {offer.fail && ` · Nicht geschafft: du trinkst ${sips(offer.fail.self)}${offer.fail.others ? `, alle anderen ${sips(offer.fail.others)}` : ''}`}
         </p>
         <div className="row">
           <button className="btn primary" onClick={() => send({ type: 'respondOffer', offerId: offer.id, accept: true })}>
@@ -44,7 +44,7 @@ export function MyOffer({ offer, now, paused, send }: { offer: Offer; now: numbe
       <p className="offer-text">{offer.text}</p>
       <p className="reward">
         {offer.fail
-          ? `Geschafft: ${sips(offer.reward)} verteilen. Nicht geschafft: du trinkst ${sips(offer.fail.self)}, alle anderen ${sips(offer.fail.others)}.`
+          ? `Geschafft: ${sips(offer.reward)} verteilen. Nicht geschafft: du trinkst ${sips(offer.fail.self)}${offer.fail.others ? `, alle anderen ${sips(offer.fail.others)}` : ''}.`
           : `Danach darfst du ${sips(offer.reward)} verteilen. Kneifen = ${sips(offer.reward)} selbst trinken.`}
       </p>
       <div className="row">

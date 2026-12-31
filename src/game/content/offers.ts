@@ -38,4 +38,9 @@ export const OFFER_TEMPLATES: OfferTemplate[] = [
   o('Trag {t} Huckepack einmal durch den Raum.', [2, 3]),
   o('Lass dich von der Runde in einer Pose fotografieren, die sie bestimmt – und teil das Foto in der BeerReal-Galerie.', [2, 3]),
   o('Gib {t} dein Handy für 1 Minute – entsperrt.', [3, 4]),
+  // Whiteboard (✏️ oben in der Leiste)
+  o('Zeichne auf dem Whiteboard mit geschlossenen Augen ein Tier, das die Gruppe bestimmt. Erkennt es jemand, hast du es geschafft.', [3, 3], { fail: { self: 3, others: 0 } }),
+  o('Zeichne auf dem Whiteboard mit deiner schwachen Hand ein Logo, das die Gruppe bestimmt (z. B. eine Automarke). Erkennt es jemand innerhalb von 30 Sekunden, hast du es geschafft – verteilen darfst du aber nicht an die Person, die es erkannt hat.', [3, 3]),
+  o('Erkläre einen Filmtitel, den {t} dir ins Ohr flüstert, nur durch Zeichnen auf dem Whiteboard – keine Worte, keine Buchstaben. Wer ihn errät, darf zusätzlich 2 verteilen.', [2, 2]),
+  o('Zeichne auf dem Whiteboard in 20 Sekunden mindestens 15 Bierflaschen. Die Runde zählt nach.', [3, 3]),
 ];
