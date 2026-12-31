@@ -96,6 +96,7 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('task', '{p1} imitiert jemanden aus der Runde – wen, steht nur auf {p1}s Handy. Wer es zuerst errät, darf {n} verteilen. Errät es keiner, trinkt {p1} {n}.', { sips: [2, 2], secret: 'Du imitierst {p2}.' }),
   c('task', '{p1} beschreibt jemanden aus der Runde, ohne Namen, Aussehen oder Kleidung zu nennen. Errät es keiner nach 3 Tipps, trinkt {p1} {n}.', { sips: [2, 3], secret: 'Du beschreibst {p2}.' }),
   c('task', '{p1}, zeig das letzte Foto in deiner Galerie – oder trink {n}.', { sips: [3, 4] }),
+  c('task', 'Gedankenverschmelzung: {p1} und {p2} zählen bis 3 und sagen gleichzeitig irgendein Wort. Dann versucht ihr – ohne Absprache – ein Wort zu finden, das zu euren beiden letzten Wörtern passt, und sagt es wieder gleichzeitig. Max. 5 Runden. Sagt ihr dasselbe Wort, verteilt ihr beide {n}. Sonst trinkt ihr beide {n}.', { sips: [2, 2] }),
   c('task', '{p1} sucht sich einen englischen Song aus, übersetzt den Refrain ins Deutsche (z. B. mit dem Handy) und liest ihn {p2} vor – ganz ohne Melodie. Erkennt {p2} den Song, darf {p2} {n} verteilen. Sonst trinkt {p2} {n}.', { sips: [2, 3] }),
   c('task', '{p1}, lies die letzte Nachricht vor, die du geschrieben hast – oder trink {n}.', { sips: [2, 4] }),
   c('task', '{p1} muss bis zur nächsten Karte mit Akzent reden. Wer drauf reinfällt und lacht, trinkt 1.', {
