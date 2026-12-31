@@ -25,7 +25,10 @@ export interface Player {
 // Öffentliche Karten (Piccolo-Style)
 // ---------------------------------------------------------------------------
 
+export type ActivityMode = 'pantomime' | 'explain' | 'draw';
+
 export type CardKind =
+  | 'activity'
   | 'drink'
   | 'task'
   | 'vote'
@@ -56,6 +59,8 @@ export interface CardTemplate {
   options?: [string, string];
   /** Varianten derselben Karte teilen sich eine Gruppe – pro Spiel kommt nur eine davon. */
   group?: string;
+  /** Activity: {p1} stellt einen geheimen Begriff dar */
+  activity?: ActivityMode;
   /**
    * Gilt über die Karte hinaus – das Spiel merkt sich das und meldet, wenn es
    * vorbei ist. text = was am Ende gemeldet wird (mit {p1} …).
@@ -105,6 +110,8 @@ export interface ActiveCard {
   number?: number;
   /** Nur {p1} sieht den Text; alle anderen sehen nur, dass es etwas Geheimes gibt. */
   secret?: { playerId: PlayerId; text: string };
+  /** Activity: wer darstellt und wie es ausging (guesserId null = keiner hat's erraten) */
+  activity?: { mode: ActivityMode; performerId: PlayerId; outcome?: { guesserId: PlayerId | null } };
 }
 
 // ---------------------------------------------------------------------------
@@ -393,6 +400,8 @@ export interface GameState {
   endedAt?: number;
   /** Kartengruppen, aus denen schon eine Variante kam */
   usedCardGroups?: string[];
+  /** Activity-Begriffe, die schon dran waren */
+  usedActivityWords?: string[];
   players: Player[];
   settings: Settings;
   card: ActiveCard | null;
@@ -448,6 +457,8 @@ export type ClientAction =
   | { type: 'nextCard'; currentCardId: string | null }
   | { type: 'prevCard'; currentCardId: string }
   | { type: 'vote'; cardId: string; targetId: PlayerId }
+  /** Activity: wer hat den Begriff erraten (null = keiner) – meldet die darstellende Person */
+  | { type: 'activityResult'; cardId: string; guesserId: PlayerId | null }
   | { type: 'revealVotes'; cardId: string }
   | { type: 'startTimer'; timerId: string }
   /** Antippen: starten, anhalten oder weiterlaufen lassen */
@@ -463,7 +474,7 @@ export type ClientAction =
   | { type: 'finishMini'; miniId: string }
   | { type: 'end' }
   /** Nur zum Testen: sofort eine Mission/ein Angebot verschicken */
-  | { type: 'debugSpawn'; what: 'mission' | 'offer' };
+  | { type: 'debugSpawn'; what: 'mission' | 'offer' | 'activity' };
 
 export type Action = (ClientAction & { by: PlayerId }) | { type: 'tick' };
 

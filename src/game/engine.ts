@@ -1,3 +1,4 @@
+import { ACTIVITY_WORDS } from './content/activity';
 import { BOT_NAMES } from './bots';
 import { CARD_KIND_WEIGHTS, CARD_TEMPLATES } from './content/cards';
 import { MISSION_TEMPLATES, missionGroup } from './content/missions';
@@ -107,6 +108,28 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
   if (!me) throw new GameError('Du bist nicht (mehr) in diesem Raum.');
 
   switch (action.type) {
+    case 'activityResult': {
+      const card = s.card;
+      if (!card?.activity || card.id !== action.cardId || card.activity.outcome) return state;
+      const performerId = card.activity.performerId;
+      if (by !== performerId && by !== s.hostId) throw new GameError('Das meldet die Person, die dran ist.');
+      const performer = playerName(s, performerId);
+      const guesser = action.guesserId;
+      if (guesser !== null) {
+        if (guesser === performerId || !s.players.some((p) => p.id === guesser)) throw new GameError('Unbekannter Spieler.');
+        card.activity.outcome = { guesserId: guesser };
+        const reason = `Activity: „${card.secret?.text ?? 'Begriff'}“ erraten`;
+        addDistribution(s, ctx, performerId, ACTIVITY_SIPS, reason, '🎭', 'Activity!');
+        addDistribution(s, ctx, guesser, ACTIVITY_SIPS, reason, '🎭', 'Activity!');
+        addFeed(s, ctx, '🎭', `${playerName(s, guesser)} hat „${card.secret?.text}“ erraten – ${performer} und ${playerName(s, guesser)} verteilen je ${sips(ACTIVITY_SIPS)}.`);
+      } else {
+        card.activity.outcome = { guesserId: null };
+        drink(s, performerId, ACTIVITY_SIPS);
+        addFeed(s, ctx, '🎭', `Keiner hat „${card.secret?.text}“ erraten – ${performer} trinkt ${sips(ACTIVITY_SIPS)}.`);
+      }
+      return s;
+    }
+
     case 'leave':
       leave(s, by, ctx);
       return s;
@@ -378,6 +401,12 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
     case 'debugSpawn':
       requireHost(s, by);
       requirePlaying(s);
+      if (action.what === 'activity') {
+        if (s.mini) throw new GameError('Erst die Mini-Runde beenden.');
+        s.cardForward = [];
+        drawCard(s, ctx, 'activity');
+        return s;
+      }
       if (action.what === 'mission' && missionsLeft(s) === 0) throw new GameError('Alle geheimen Missionen wurden in diesem Spiel schon gespielt.');
       if (!(action.what === 'mission' ? issueMission(s, ctx) : issueOffer(s, ctx))) {
         throw new GameError('Gerade hat schon jede*r etwas offen.');
@@ -599,14 +628,17 @@ function pushBack(s: GameState, card: ActiveCard | null) {
   if (back.length > CARD_BACK_LIMIT) back.splice(0, back.length - CARD_BACK_LIMIT);
 }
 
-export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
+/** Activity: so viele Schlücke verteilen beide (erraten) bzw. trinkt die darstellende Person (keiner errät) */
+export const ACTIVITY_SIPS = 2;
+
+export function drawCard(s: GameState, ctx: EngineContext, onlyKind?: CardKind): ActiveCard {
   const usedGroups = s.usedCardGroups ?? [];
   const allowed = CARD_TEMPLATES.filter((t) => cardAllowed(t, s) && !(t.group && usedGroups.includes(t.group)));
   const fresh = allowed.filter((t) => !s.recentTemplates.includes(t.id));
   const pool = fresh.length > 0 ? fresh : allowed;
 
   const kinds = [...new Set(pool.map((t) => t.kind))];
-  const kind = pickWeighted<CardKind>(ctx.rng, kinds, (k) => CARD_KIND_WEIGHTS[k]);
+  const kind = onlyKind && kinds.includes(onlyKind) ? onlyKind : pickWeighted<CardKind>(ctx.rng, kinds, (k) => CARD_KIND_WEIGHTS[k]);
   // Varianten einer Gruppe zählen zusammen wie eine Karte
   const ofKind = pool.filter((t) => t.kind === kind);
   const key = pick(ctx.rng, [...new Set(ofKind.map((t) => t.group ?? t.id))]);
@@ -636,6 +668,16 @@ export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
   };
   // Geheimer Teil nur für {p1} – die Namen darin tauchen öffentlich nicht auf
   if (template.secret) card.secret = { playerId: players[0].id, text: fill(template.secret, false) };
+  if (template.activity) {
+    // Geheimer Begriff nur für {p1}; möglichst keiner doppelt pro Spiel
+    const all = ACTIVITY_WORDS[template.activity];
+    const usedWords = s.usedActivityWords ?? [];
+    const word = pick(ctx.rng, all.filter((w) => !usedWords.includes(w)).length ? all.filter((w) => !usedWords.includes(w)) : all);
+    s.usedActivityWords = [...usedWords, word];
+    card.secret = { playerId: players[0].id, text: word };
+    card.activity = { mode: template.activity, performerId: players[0].id };
+    card.sips = ACTIVITY_SIPS;
+  }
   if (card.kind === 'vote' || card.kind === 'split') {
     card.votes = {};
     card.sips = n || 2;

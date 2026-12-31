@@ -101,13 +101,22 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
   if (card?.kind === 'vote' && !card.result && !card.votes?.[me]) {
     return { type: 'vote', cardId: card.id, targetId: pick(rng, s.players).id };
   }
+  // Activity: Bot ist dran → nach einer Weile melden, ob jemand es erraten hat
+  if (card?.activity && !card.activity.outcome && card.activity.performerId === me) {
+    const key = `activity-${card.id}`;
+    mem.seen[key] ??= now;
+    if (now - mem.seen[key] > 6000) {
+      const others = s.players.filter((p) => p.id !== me);
+      return { type: 'activityResult', cardId: card.id, guesserId: rng() < 0.7 && others.length ? pick(rng, others).id : null };
+    }
+  }
 
   // 6. Autopilot: weiterblättern (nur der Host, damit nicht alle gleichzeitig tippen)
   if (ctx.autopilot && isHost) {
     if (mini?.result) {
       mem.seen[mini.id] ??= now;
       if (now - mem.seen[mini.id] > 4000) return { type: 'finishMini', miniId: mini.id };
-    } else if (card && ((card.kind !== 'vote' && card.kind !== 'split') || card.result)) {
+    } else if (card && (card.activity ? !!card.activity.outcome : (card.kind !== 'vote' && card.kind !== 'split') || card.result)) {
       mem.seen[card.id] ??= now;
       if (now - mem.seen[card.id] > 3000) return { type: 'nextCard', currentCardId: card.id };
     }

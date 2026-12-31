@@ -405,7 +405,7 @@ describe('Karten mit geheimem Teil', () => {
     const g = setup(4);
     g.act({ type: 'updateSettings', by: 'p1', settings: { missionsEnabled: false, offersEnabled: false, miniGames: [] } });
     g.act({ type: 'start', by: 'p1' });
-    for (let i = 0; i < 800 && !g.state.card?.secret; i++) g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card?.id ?? null });
+    for (let i = 0; i < 800 && !(g.state.card?.secret && !g.state.card.activity); i++) g.act({ type: 'nextCard', by: 'p1', currentCardId: g.state.card?.id ?? null });
     const card = g.state.card!;
     expect(card.secret).toBeDefined();
     const owner = card.secret!.playerId;
@@ -635,5 +635,50 @@ describe('Kartengruppen', () => {
       expect(seen.length).toBeGreaterThan(0);
       expect(new Set(seen).size).toBe(seen.length);
     }
+  });
+});
+
+describe('Activity', () => {
+  function withActivity() {
+    const g = setup(4);
+    g.act({ type: 'start', by: 'p1' });
+    g.act({ type: 'debugSpawn', by: 'p1', what: 'activity' });
+    const card = g.state.card!;
+    return { g, card, performer: card.activity!.performerId };
+  }
+
+  it('nur die darstellende Person kennt den Begriff', () => {
+    const { g, card, performer } = withActivity();
+    expect(card.kind).toBe('activity');
+    expect(card.secret?.text).toBeTruthy();
+    expect(card.secret?.playerId).toBe(performer);
+    const other = g.state.players.find((p) => p.id !== performer)!.id;
+    const json = JSON.stringify(viewFor(g.state, other));
+    expect(json).not.toContain(`"${card.secret!.text}"`);
+    expect(viewFor(g.state, performer).card?.secret?.text).toBe(card.secret!.text);
+  });
+
+  it('erraten: beide verteilen 2 – danach sehen alle den Begriff', () => {
+    const { g, card, performer } = withActivity();
+    const guesser = g.state.players.find((p) => p.id !== performer)!.id;
+    // jemand, der weder dran noch Host ist
+    const other = g.state.players.find((p) => p.id !== performer && p.id !== guesser && p.id !== g.state.hostId)!.id;
+    expect(() => g.act({ type: 'activityResult', by: other, cardId: card.id, guesserId: guesser })).toThrow('Person, die dran ist');
+    g.act({ type: 'activityResult', by: performer, cardId: card.id, guesserId: guesser });
+    const dists = g.state.distributions.filter((d) => d.icon === '🎭');
+    expect(dists.map((d) => d.playerId).sort()).toEqual([performer, guesser].sort());
+    expect(dists.every((d) => d.sips === 2)).toBe(true);
+    expect(viewFor(g.state, other).card?.secret?.text).toBe(card.secret!.text);
+    // zweite Meldung wird ignoriert
+    g.act({ type: 'activityResult', by: performer, cardId: card.id, guesserId: null });
+    expect(g.state.card!.activity!.outcome!.guesserId).toBe(guesser);
+  });
+
+  it('keiner errät: die darstellende Person trinkt 2', () => {
+    const { g, card, performer } = withActivity();
+    const before = g.state.players.find((p) => p.id === performer)!.stats.sipsDrunk;
+    g.act({ type: 'activityResult', by: performer, cardId: card.id, guesserId: null });
+    expect(g.state.players.find((p) => p.id === performer)!.stats.sipsDrunk).toBe(before + 2);
+    expect(g.state.distributions).toHaveLength(0);
   });
 });

@@ -12,10 +12,12 @@ export const CARD_KIND_WEIGHTS: Record<CardKind, number> = {
   category: 1.2,
   duel: 1.2,
   rule: 0.8,
+  activity: 1.2,
 };
 
 /** Kurze Spielerklärung unter dem Kartentext (nur wo nötig). */
 export const CARD_KIND_HINTS: Partial<Record<CardKind, string>> = {
+  activity: 'Begriff gedrückt halten zum Lesen, dann Timer starten. Errät ihn jemand: Ratende Person und Darsteller*in verteilen je 2. Errät ihn keiner: Darsteller*in trinkt 2.',
   split: 'Alle tippen geheim ihre Antwort. Die Minderheit trinkt – bei Gleichstand alle, sind sich alle einig, niemand.',
   places: 'Date = einmal hin · Täglicher Besuch = da gehst du ab jetzt jeden Tag hin · Abriss = weg damit. Jeder Laden genau einmal.',
 };
@@ -31,6 +33,7 @@ export const CARD_KIND_LABELS: Record<CardKind, { title: string; icon: string }>
   rule: { title: 'Neue Regel', icon: '📜' },
   category: { title: 'Kategorie', icon: '🧠' },
   duel: { title: 'Duell', icon: '⚔️' },
+  activity: { title: 'Activity', icon: '🎭' },
 };
 
 let i = 0;
@@ -42,6 +45,11 @@ const c = (kind: CardKind, text: string, extra: Omit<CardTemplate, 'id' | 'kind'
 });
 
 export const CARD_TEMPLATES: CardTemplate[] = [
+  // --- Activity -------------------------------------------------------------
+  c('activity', 'Pantomime: {p1} stellt einen Begriff dar – ohne Worte, ohne Geräusche. Alle anderen raten.', { activity: 'pantomime', timer: { label: 'Pantomime', seconds: 60 } }),
+  c('activity', 'Erklären: {p1} erklärt einen Begriff, ohne das Wort selbst oder Teile davon zu sagen. Alle anderen raten.', { activity: 'explain', timer: { label: 'Erklären', seconds: 45 } }),
+  c('activity', 'Zeichnen: {p1} zeichnet einen Begriff auf dem Whiteboard (Stift oben) – keine Buchstaben, keine Zahlen. Alle anderen raten.', { activity: 'draw', timer: { label: 'Zeichnen', seconds: 60 } }),
+
   // --- Trinkanweisungen ---------------------------------------------------
   c('drink', '{p1} trinkt {n} Schlücke. Einfach so. Prost!', { sips: [1, 3] }),
   c('drink', '{p1} darf {n} Schlücke verteilen.', { sips: [2, 4], distribute: true }),

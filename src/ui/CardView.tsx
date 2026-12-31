@@ -7,10 +7,14 @@ import { useState } from 'react';
 import { Ico } from './Icon';
 
 /** Geheimer Kartenteil: nur die betroffene Person kann ihn lesen (gedrückt halten). */
-function CardSecret({ view, secret }: { view: PlayerView; secret: NonNullable<ActiveCard['secret']> }) {
+function CardSecret({ view, secret, word }: { view: PlayerView; secret: NonNullable<ActiveCard['secret']>; word?: boolean }) {
   const [shown, setShown] = useState(false);
   if (secret.playerId !== view.me) {
-    return <div className="card-secret other"><Ico e="🤫" /> Nur {playerName(view, secret.playerId)} sieht auf dem Handy, um wen es geht.</div>;
+    return (
+      <div className="card-secret other">
+        <Ico e="🤫" /> Nur {playerName(view, secret.playerId)} sieht auf dem Handy, {word ? 'welcher Begriff es ist' : 'um wen es geht'}.
+      </div>
+    );
   }
   return (
     <div
@@ -21,7 +25,7 @@ function CardSecret({ view, secret }: { view: PlayerView; secret: NonNullable<Ac
       onPointerCancel={() => setShown(false)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {shown ? <strong>{secret.text}</strong> : <span><Ico e="🤫" /> Nur für dich – gedrückt halten zum Lesen</span>}
+      {shown ? <strong>{secret.text}</strong> : <span><Ico e="🤫" /> {word ? 'Dein Begriff' : 'Nur für dich'} – gedrückt halten zum Lesen</span>}
     </div>
   );
 }
@@ -51,8 +55,11 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
         </div>
         <p className="card-text">{card.text}</p>
         {CARD_KIND_HINTS[card.kind] && <p className="muted small card-hint">{CARD_KIND_HINTS[card.kind]}</p>}
-        {card.secret && <CardSecret view={view} secret={card.secret} />}
-        {timer && <CardTimer timer={timer} now={now} send={send} onDock={onDockTimer} />}
+        {card.secret && (!card.activity?.outcome || card.secret.playerId === view.me) && (
+          <CardSecret view={view} secret={card.secret} word={!!card.activity} />
+        )}
+        {timer && !card.activity?.outcome && <CardTimer timer={timer} now={now} send={send} onDock={onDockTimer} />}
+        {card.activity && <ActivityOutcome view={view} card={card} send={send} />}
 
       {isVote && !card.result && (
         <>
@@ -167,5 +174,52 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
         <span className="back-btn-spacer" />
       </div>
     </article>
+  );
+}
+
+/** Activity: Darsteller*in tippt an, wer es erraten hat – danach sehen alle den Begriff. */
+function ActivityOutcome({ view, card, send }: { view: PlayerView; card: ActiveCard; send: (action: ClientAction) => void }) {
+  const activity = card.activity!;
+  const performer = playerName(view, activity.performerId);
+  const word = card.secret?.text;
+  if (activity.outcome) {
+    const g = activity.outcome.guesserId;
+    return (
+      <div className="vote-result activity-result">
+        {word && (
+          <p className="muted small">
+            Der Begriff war: <strong className="activity-word">{word}</strong>
+          </p>
+        )}
+        {g ? (
+          <>
+            <strong>{playerName(view, g)}</strong> hat's erraten! {performer} und {playerName(view, g)} verteilen je {sips(card.sips)}.
+          </>
+        ) : (
+          <>
+            Keiner hat's erraten – <strong>{performer}</strong> trinkt {sips(card.sips)}.
+          </>
+        )}
+      </div>
+    );
+  }
+  const canReport = view.me === activity.performerId || view.me === view.hostId;
+  if (!canReport) return <p className="muted small">{performer} tippt an, wer es erraten hat.</p>;
+  return (
+    <div className="activity-report">
+      <p className="muted small">{view.me === activity.performerId ? 'Wer hat es erraten?' : `Für ${performer}: Wer hat es erraten?`}</p>
+      <div className="vote-grid">
+        {view.players
+          .filter((p) => p.id !== activity.performerId)
+          .map((p) => (
+            <button key={p.id} className="btn" onClick={() => send({ type: 'activityResult', cardId: card.id, guesserId: p.id })}>
+              {p.name}
+            </button>
+          ))}
+        <button className="btn ghost" onClick={() => send({ type: 'activityResult', cardId: card.id, guesserId: null })}>
+          Keiner
+        </button>
+      </div>
+    </div>
   );
 }

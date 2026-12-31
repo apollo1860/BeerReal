@@ -93,6 +93,9 @@ export function TestPanel({ conn, view, now }: { conn: BotConnection; view: Play
                   <button className="chip" onClick={() => conn.actAs(conn.me, { type: 'debugSpawn', what: 'offer' })}>
                     <Ico e="📣" /> Angebot
                   </button>
+                  <button className="chip" onClick={() => conn.actAs(conn.me, { type: 'debugSpawn', what: 'activity' })}>
+                    <Ico e="🎭" /> Activity
+                  </button>
                   {MINI_GAMES.filter((m) => s.players.length >= m.minPlayers).map((m) => (
                     <button
                       key={m.kind}

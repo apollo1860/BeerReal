@@ -92,7 +92,10 @@ export function publicView(state: GameState): GameState {
     card && (card.kind === 'vote' || card.kind === 'split') && !card.result
       ? { ...card, votes: Object.fromEntries(Object.keys(card.votes ?? {}).map((voter) => [voter, ''])) }
       : card;
-  if (maskedCard?.secret) maskedCard = { ...maskedCard, secret: { playerId: maskedCard.secret.playerId, text: '' } };
+  // Geheimer Teil bleibt geheim – bei Activity nur, bis aufgelöst ist
+  if (maskedCard?.secret && !maskedCard.activity?.outcome) {
+    maskedCard = { ...maskedCard, secret: { playerId: maskedCard.secret.playerId, text: '' } };
+  }
   return {
     ...state,
     card: maskedCard,
@@ -103,6 +106,8 @@ export function publicView(state: GameState): GameState {
     // Verlauf der Karten bleibt beim Host (enthält z. B. unaufgelöste Stimmen)
     cardBack: [],
     cardForward: [],
+    // Darin steht auch der aktuelle Activity-Begriff
+    usedActivityWords: undefined,
     cardBackCount: state.cardBack?.length ?? 0,
   };
 }

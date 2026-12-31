@@ -3056,3 +3056,24 @@ input:not([type='checkbox']):focus {
   outline: none;
   border-color: #6e6e73;
 }
+
+/* Activity */
+.activity-report {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.activity-report p {
+  margin: 0;
+}
+.activity-result {
+  margin-top: 12px;
+}
+.activity-result p {
+  margin: 0 0 6px;
+}
+.activity-word {
+  color: var(--text);
+  font-size: 1.05rem;
+}
