@@ -102,6 +102,9 @@ function NEW_MISSIONS(): MissionTemplate[] {
     ...solo('silence', 'Schaff es, dass die ganze Runde 10 Sekunden lang still ist.', { ...HARD, proof: 'Video zeigen' }),
     ...both('handshake', 'Erfinde mit {t} einen eigenen Handschlag und macht ihn zweimal.', 'Erfinde mit jemandem einen eigenen Handschlag und macht ihn zweimal.', { ...HARD, proof: 'Video zeigen' }),
     ...solo('only-yes', 'Sag 5 Minuten lang nur „Ja“ – egal, was man dich fragt oder zu dir sagt. Wann du anfängst, bestimmst du selbst – starte dafür den Timer, wenn du so weit bist. Du hast nur einen Versuch.', { ...HARD, proof: 'Timer zeigen', selfTimer: 300 }),
+    ...solo('cheers-each', 'Stoß mit jeder Person in der Runde einzeln an, ohne dass jemand fragt, warum.', { ...MEDIUM, proof: 'Zeuge' }),
+    ...both('fetch-me', 'Bring {t} dazu, aufzustehen und dir etwas zu holen.', 'Bring jemanden dazu, aufzustehen und dir etwas zu holen.', { ...MEDIUM, proof: 'Zeuge' }),
+    ...both('compliment', 'Bring {t} dazu, dir ein Kompliment zu machen.', 'Bring jemanden dazu, dir ein Kompliment zu machen.', { ...EASY, proof: 'Zeuge' }),
     // Bewegung
     ...solo('circle-twice', 'Geh zweimal hintereinander einmal komplett um etwas herum, das mindestens 1 m lang ist (Tisch, Sofa, Auto …) – ohne dass jemand fragt, was du machst.', { ...EASY, proof: 'Zeuge' }),
     ...solo('squats', 'Mach unbemerkt 10 Kniebeugen – z. B. „beim Schuhebinden“ oder hinter dem Sofa.', { ...EASY, proof: 'Zeuge' }),
