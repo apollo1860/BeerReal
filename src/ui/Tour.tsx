@@ -80,6 +80,12 @@ const STEPS: Step[] = [
     text: 'Zum Malen für Angebote und Missionen. Die Zeichnung kannst du wie ein Foto teilen oder für später aufheben.',
   },
   {
+    target: '[aria-label="Notizen"]',
+    icon: '📝',
+    title: 'Notizen',
+    text: 'Bis zu 4 Absätze für dich allein – z. B. für Missionen, Punkte oder Ideen. Sie bleiben auf deinem Handy und werden gelöscht, wenn du den Raum verlässt.',
+  },
+  {
     target: '[aria-label="Menü"]',
     icon: '☰',
     title: 'Menü',

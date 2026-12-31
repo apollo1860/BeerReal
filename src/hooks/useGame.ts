@@ -1,3 +1,4 @@
+import { clearNotes } from '../ui/Notes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientAction, PlayerView } from '../game/types';
 import { firebaseBackend, perTabIdentity } from '../net/firebase';
@@ -143,6 +144,7 @@ export function useGame() {
       // Eigene, nie geteilte Fotos dieses Raums weg. Verlässt der Host, ist das Spiel für
       // alle vorbei – dann werden auch die Fotos der Runde gelöscht, sie bleiben nicht gespeichert.
       void clearDrafts(c.session.code);
+      clearNotes(c.session.code);
       if (c.session.isHost) void c.photos().clear().catch(console.error);
     }
     connRef.current?.send({ type: 'leave' });

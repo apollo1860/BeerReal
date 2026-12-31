@@ -1,3 +1,4 @@
+import { clearNotes } from '../ui/Notes';
 import { clearDrafts } from './drafts';
 import { clearLocalPhotos } from './photos';
 import { BOT_NAMES, botDecide, newBotMemory, type BotMemory } from '../game/bots';
@@ -191,6 +192,7 @@ export function createTestRoom(name: string, botNames: string[]): BotConnection 
   // Neues Testspiel = keine Fotos aus alten Testspielen (Raumcode ist immer TEST)
   clearLocalPhotos(TEST_CODE);
   void clearDrafts(TEST_CODE);
+  clearNotes(TEST_CODE);
   const me = uid();
   const state = createGame(TEST_CODE, { id: me, name }, Date.now());
   const session: Session = { code: TEST_CODE, playerId: me, name: state.players[0].name, isHost: true };
