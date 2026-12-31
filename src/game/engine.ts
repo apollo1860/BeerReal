@@ -141,6 +141,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       if (s.phase !== 'lobby') throw new GameError('Das Spiel läuft bereits.');
       if (s.players.length < MIN_PLAYERS) throw new GameError(`Ihr braucht mindestens ${MIN_PLAYERS} Spieler.`);
       s.phase = 'playing';
+      s.startedAt = ctx.now;
       s.nextMissionAt = ctx.now + randMinutes(ctx, [0.75, 1.5]);
       s.nextOfferAt = ctx.now + randInt(ctx.rng, 2, 3) * MINUTE;
       addFeed(s, ctx, '🍻', 'Das Spiel beginnt! Handys bereithalten – es kann jederzeit eine geheime Nachricht kommen.');
@@ -310,6 +311,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
         offer.status = 'accepted';
         addFeed(s, ctx, '🤝', `${me.name} nimmt das Angebot an: „${offer.text}“ – Belohnung: ${sips(offer.reward)} verteilen.`);
       } else {
+        me.stats.offersChickened = (me.stats.offersChickened ?? 0) + 1;
         declineOffer(s, offer, ctx, 'lehnt ab');
       }
       return s;
@@ -326,6 +328,7 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
         addFeed(s, ctx, '✅', `${me.name} hat „${offer.text}“ durchgezogen und verteilt ${sips(offer.reward)}!`);
       } else {
         offer.status = 'chickened';
+        if (!offer.fail) me.stats.offersChickened = (me.stats.offersChickened ?? 0) + 1;
         if (offer.fail) {
           drink(s, by, offer.fail.self);
           for (const p of s.players) if (p.id !== by) drink(s, p.id, offer.fail.others);
@@ -507,7 +510,7 @@ function newPlayer(id: PlayerId, name: string, now: number): Player {
     id,
     name: validName(name),
     joinedAt: now,
-    stats: { sipsDrunk: 0, sipsGiven: 0, missionsWon: 0, missionsFailed: 0, offersDone: 0 },
+    stats: { sipsDrunk: 0, sipsGiven: 0, missionsWon: 0, missionsFailed: 0, offersDone: 0, offersChickened: 0 },
   };
 }
 
@@ -561,6 +564,7 @@ function leave(s: GameState, id: PlayerId, ctx: EngineContext) {
 
 function endGame(s: GameState, ctx: EngineContext) {
   s.phase = 'ended';
+  s.endedAt = ctx.now;
   s.nextMissionAt = null;
   s.nextOfferAt = null;
   for (const m of s.missions) {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { InviteButton } from './InviteButton';
+import { RoomQr } from './RoomQr';
 import { Avatar, Logo } from './Brand';
 import { BotConnection } from '../net/bots';
 import type { RoomConnection } from '../net/types';
@@ -38,6 +39,7 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
           <div className="muted">Raumcode</div>
           <div className="room-code">{view.code}</div>
           <InviteButton link={link} code={view.code} />
+          <RoomQr link={link} />
         </section>
       )}
 

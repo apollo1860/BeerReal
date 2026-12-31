@@ -1,3 +1,4 @@
+import { InstallHint } from './InstallHint';
 import { useState } from 'react';
 import { BOT_NAMES } from '../game/bots';
 import { backend } from '../hooks/useGame';
@@ -33,6 +34,7 @@ export function Home({ busy, onCreate, onJoin, onTest }: Props) {
 
   return (
     <div className="screen">
+      <InstallHint />
       <div className="hero">
         <h1>
           <Logo size="lg" />

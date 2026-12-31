@@ -150,6 +150,8 @@ const P: Record<string, ReactNode> = {
   scale: <path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   pen: <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />,
+  trophy: <path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6v3H9z" />,
+  qr: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z" />,
   door: <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18M15 12h.01" />,
   ballot: (
     <>
@@ -383,6 +385,8 @@ const EMOJI: Record<string, IconName> = {
   '🐔': 'chicken',
   '🎯': 'target',
   '🚪': 'door',
+  '🏆': 'trophy',
+  '🔳': 'qr',
   '✏️': 'pen',
   '➕': 'plus',
   '⚖️': 'scale',

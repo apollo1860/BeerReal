@@ -8,6 +8,8 @@ export interface PlayerStats {
   missionsWon: number;
   missionsFailed: number;
   offersDone: number;
+  /** Angebote abgelehnt oder gekniffen (fehlt in alten Spielständen) */
+  offersChickened?: number;
 }
 
 export interface Player {
@@ -384,6 +386,9 @@ export interface GameState {
   hostId: PlayerId;
   phase: Phase;
   createdAt: number;
+  /** Spielbeginn / -ende (für die Highlights am Ende) */
+  startedAt?: number;
+  endedAt?: number;
   players: Player[];
   settings: Settings;
   card: ActiveCard | null;

@@ -2849,3 +2849,136 @@ input:not([type='checkbox']):focus {
 .tour-actions .spacer {
   flex: 1;
 }
+
+/* Highlights am Spielende */
+.highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.highlights h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.hl-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.hl-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  text-align: center;
+}
+.hl-tile strong {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.hl-awards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hl-award {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #1f1f22, #141416);
+  border: 1px solid var(--line);
+}
+.hl-award.me {
+  border-color: #ffd60a;
+}
+.hl-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(255, 214, 10, 0.14);
+  color: #ffd60a;
+  font-size: 1.3rem;
+}
+.hl-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hl-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.hl-secrets {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: rgba(191, 90, 242, 0.12);
+  border: 1px solid rgba(191, 90, 242, 0.4);
+}
+.hl-secrets h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.hl-secrets ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* QR-Code in der Lobby */
+.room-qr {
+  margin: 14px auto 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.room-qr-img {
+  width: 180px;
+  height: 180px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #fff;
+}
+.room-qr-img svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Hinweis: zum Home-Bildschirm */
+.install-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.install-hint p {
+  margin: 4px 0 8px;
+  line-height: 1.4;
+}
+.install-icon {
+  font-size: 1.4rem;
+  display: inline-flex;
+  padding-top: 2px;
+}

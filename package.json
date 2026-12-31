@@ -14,7 +14,9 @@
     "deploy": "npm run build && npx -y firebase-tools@15 deploy --only hosting,database"
   },
   "dependencies": {
+    "@types/qrcode": "^1.5.6",
     "firebase": "^12.19.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

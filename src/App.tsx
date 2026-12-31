@@ -1,3 +1,4 @@
+import { Highlights } from './ui/Highlights';
 import { UpdateBanner } from './ui/UpdateBanner';
 import { useEffect } from 'react';
 import { useGame } from './hooks/useGame';
@@ -52,6 +53,7 @@ export function App() {
       <div className="screen">
         <h1 className="center"><Logo /></h1>
         <h2>Spiel vorbei!</h2>
+        <Highlights view={view} />
         <Scoreboard view={view} />
         <EndPhotos conn={conn} view={view} />
         <button className="btn" onClick={game.leave}>Neues Spiel</button>
