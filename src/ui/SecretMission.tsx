@@ -1,3 +1,4 @@
+import { DurationPicker } from './Wheel';
 import { useEffect, useRef, useState } from 'react';
 import { sips } from '../game/engine';
 import type { ClientAction, SecretMission } from '../game/types';
@@ -125,7 +126,6 @@ export function SecretMissionPanel({ mission, now, send, onCollapse, isNew, onRe
   );
 }
 
-const TIMER_CHOICES = [1, 2, 3, 5, 10];
 
 /**
  * Eigener Timer – gibt es bei jeder Mission, nutzen muss man ihn nicht.
@@ -136,6 +136,7 @@ function SelfTimer({ mission, now, send }: { mission: SecretMission; now: number
   const fixed = mission.selfTimer;
   const [choosing, setChoosing] = useState(false);
   const [confirmFixed, setConfirmFixed] = useState(false);
+  const [pickSeconds, setPickSeconds] = useState(5 * 60);
   const started = mission.selfTimerStartedAt !== undefined && mission.timerSeconds !== undefined;
   const left = started ? mission.selfTimerStartedAt! + mission.timerSeconds! * 1000 - now : 0;
   const done = started && left <= 0;
@@ -187,15 +188,16 @@ function SelfTimer({ mission, now, send }: { mission: SecretMission; now: number
   }
 
   return choosing ? (
-    <div className="self-timer timer-choices">
-      {TIMER_CHOICES.map((min) => (
-        <button key={min} className="chip" onClick={() => start(min * 60)}>
-          {min} Min
+    <div className="self-timer timer-picker">
+      <DurationPicker seconds={pickSeconds} onChange={setPickSeconds} />
+      <div className="timer-round-buttons">
+        <button className="round-btn" onClick={() => setChoosing(false)}>
+          Abbrechen
         </button>
-      ))}
-      <button className="chip ghost" onClick={() => setChoosing(false)} aria-label="Abbrechen">
-        ✕
-      </button>
+        <button className="round-btn start" disabled={pickSeconds < 10} onClick={() => start(Math.min(3600, pickSeconds))}>
+          Start
+        </button>
+      </div>
     </div>
   ) : (
     <button className="btn ghost self-timer" onClick={() => setChoosing(true)}>

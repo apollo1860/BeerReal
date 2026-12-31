@@ -2607,10 +2607,95 @@ input:not([type='checkbox']):focus {
   color: #30d158;
 }
 
-.timer-choices {
+/* Drehrad-Timer wie in der Uhr-App */
+.timer-picker {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+}
+.duration-picker {
+  position: relative;
+  display: flex;
+  justify-content: center;
   gap: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wheel-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+.wheel {
+  position: relative;
+  width: 120px;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.wheel-scroll {
+  height: 100%;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.wheel-scroll::-webkit-scrollbar {
+  display: none;
+}
+.wheel-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 64px;
+  scroll-snap-align: center;
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: opacity 0.1s;
+}
+.wheel-item.selected {
+  font-weight: 600;
+}
+.wheel-unit {
+  position: absolute;
+  top: 50%;
+  left: 64px;
+  transform: translateY(-50%);
+  padding-left: 10px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.timer-round-buttons {
+  display: flex;
+  justify-content: space-between;
+}
+.round-btn {
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  margin: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  outline: 2px solid #3a3a3c;
+  background: #333336;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.round-btn.start {
+  background: #0a3a17;
+  outline-color: #0f5a23;
+  color: #30d158;
+}
+.round-btn:disabled {
+  opacity: 0.4;
 }
 
 .self-timer.btn {
