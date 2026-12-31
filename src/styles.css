@@ -3156,3 +3156,42 @@ input:not([type='checkbox']):focus {
   flex-direction: column;
   gap: 4px;
 }
+
+/* Lobby: Mini-Runden einklappbar */
+.mini-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.mini-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.mini-panel > summary h3 {
+  margin: 0;
+  flex: 1;
+}
+.mini-panel > summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.2s;
+}
+.mini-panel[open] > summary::after {
+  transform: rotate(-135deg) translateX(-3px);
+}
+.mini-panel[open] > summary {
+  margin-bottom: 10px;
+}
+.mini-toggle .mini-name {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.mini-toggle input {
+  flex: none;
+}

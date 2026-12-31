@@ -85,8 +85,13 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
         <Toggle label="🌶️ Spicy Inhalte" value={s.spicy} disabled={!isHost} onChange={(v) => send({ type: 'updateSettings', settings: { spicy: v } })} />
       </section>
 
-      <section className="panel">
-        <h3>Mini-Runden</h3>
+      <details className="panel mini-panel">
+        <summary>
+          <h3>Mini-Runden</h3>
+          <span className="muted small">
+            {MINI_GAMES.filter((m) => (s.miniGames ?? []).includes(m.kind) && view.players.length >= m.minPlayers).length}/{MINI_GAMES.length} an
+          </span>
+        </summary>
         <p className="muted small">Ab und zu kommt statt einer Karte eine Runde aus einem dieser Spiele.</p>
         {MINI_GAMES.map((m) => {
           const on = (s.miniGames ?? []).includes(m.kind);
@@ -107,7 +112,7 @@ export function Lobby({ view, conn, send, onLeave }: Props) {
             </label>
           );
         })}
-      </section>
+      </details>
 
       {isHost ? (
         <button className="btn primary big" disabled={missing > 0} onClick={() => send({ type: 'start' })}>
