@@ -58,8 +58,19 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
         {card.secret && (!card.activity?.outcome || card.secret.playerId === view.me) && (
           <CardSecret view={view} secret={card.secret} word={!!card.activity} />
         )}
-        {timer && !card.activity?.outcome && <CardTimer timer={timer} now={now} send={send} onDock={onDockTimer} />}
-        {card.activity && <ActivityOutcome view={view} card={card} send={send} />}
+        {card.activity && !card.activity.outcome && activityWaiting(view, card) ? (
+          <div className="activity-start">
+            <button className="btn primary big" onClick={() => send({ type: 'startTimer', timerId: card.timerId! })}>
+              <Ico e="▶️" /> Starten
+            </button>
+            <p className="muted small">Erst wenn alle bereit sind – dann läuft die Zeit.</p>
+          </div>
+        ) : (
+          <>
+            {timer && !card.activity?.outcome && <CardTimer timer={timer} now={now} send={send} onDock={onDockTimer} />}
+            {card.activity && <ActivityOutcome view={view} card={card} send={send} />}
+          </>
+        )}
 
       {isVote && !card.result && (
         <>
@@ -178,6 +189,12 @@ export function CardView({ view, card, send, now, timer, onDockTimer }: Props) {
 }
 
 /** Activity: Darsteller*in tippt an, wer es erraten hat – danach sehen alle den Begriff. */
+/** Activity-Karte, deren Timer noch nicht gestartet wurde */
+function activityWaiting(view: PlayerView, card: ActiveCard) {
+  const t = (view.timers ?? []).find((x) => x.id === card.timerId);
+  return !!t && t.endsAt === null;
+}
+
 function ActivityOutcome({ view, card, send }: { view: PlayerView; card: ActiveCard; send: (action: ClientAction) => void }) {
   const activity = card.activity!;
   const performer = playerName(view, activity.performerId);

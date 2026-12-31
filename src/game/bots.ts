@@ -104,6 +104,8 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
   }
   // Activity: Bot ist dran → nach einer Weile melden, ob jemand es erraten hat
   if (card?.activity && !card.activity.outcome && card.activity.performerId === me) {
+    const t = (s.timers ?? []).find((x) => x.id === card.timerId);
+    if (t && t.endsAt === null) return { type: 'startTimer', timerId: t.id };
     const key = `activity-${card.id}`;
     mem.seen[key] ??= now;
     if (now - mem.seen[key] > 6000) {

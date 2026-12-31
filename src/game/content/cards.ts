@@ -17,7 +17,7 @@ export const CARD_KIND_WEIGHTS: Record<CardKind, number> = {
 
 /** Kurze Spielerklärung unter dem Kartentext (nur wo nötig). */
 export const CARD_KIND_HINTS: Partial<Record<CardKind, string>> = {
-  activity: 'Begriff gedrückt halten zum Lesen, dann Timer starten. Errät ihn jemand: Ratende Person und Darsteller*in verteilen je 2. Errät ihn keiner: Darsteller*in trinkt 2.',
+  activity: 'Begriff gedrückt halten zum Lesen, dann auf Starten tippen. Errät ihn jemand: Ratende Person und Darsteller*in verteilen je 2. Errät ihn keiner: Darsteller*in trinkt 2.',
   split: 'Alle tippen geheim ihre Antwort. Die Minderheit trinkt – bei Gleichstand alle, sind sich alle einig, niemand.',
   places: 'Date = einmal hin · Täglicher Besuch = da gehst du ab jetzt jeden Tag hin · Abriss = weg damit. Jeder Laden genau einmal.',
 };

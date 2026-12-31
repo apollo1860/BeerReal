@@ -3195,3 +3195,12 @@ input:not([type='checkbox']):focus {
 .mini-toggle input {
   flex: none;
 }
+
+.activity-start {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 12px;
+  text-align: center;
+}
