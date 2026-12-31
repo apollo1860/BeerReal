@@ -338,7 +338,7 @@ function BeerFill({ target, onSubmit }: { target: number; onSubmit: (v: number) 
         Ziel: <strong>{formatValue('beerfill', target)}</strong>
       </div>
       <div
-        className={`beer-glass ${holding ? 'pouring' : ''}`}
+        className={`beer-glass ${holding ? 'pouring' : ''} ${fill > 0 ? 'filled' : ''}`}
         onPointerDown={(e) => {
           e.preventDefault();
           (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -350,7 +350,14 @@ function BeerFill({ target, onSubmit }: { target: number; onSubmit: (v: number) 
         onContextMenu={(e) => e.preventDefault()}
       >
         <span className="beer-stream" />
-        <span className="beer-cover">?</span>
+        {/* Undurchsichtiger Krug: man sieht es schäumen, aber nicht, wie voll er ist */}
+        <span className="beer-cover">
+          <span className="beer-foam" />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <span key={i} className="beer-bubble" style={{ left: `${14 + i * 14}%`, animationDelay: `${(i * 0.23) % 0.9}s` }} />
+          ))}
+          <span className="beer-q">?</span>
+        </span>
         <span className="beer-scale">1 l</span>
       </div>
       <p className="muted small">
