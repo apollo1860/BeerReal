@@ -52,7 +52,7 @@ export const MINI_GAMES: MiniInfo[] = [
   { kind: 'addition', name: 'Addieren', icon: '➕', tagline: '12 Sekunden Zahlen sehen, dann das Ergebnis tippen.', minPlayers: 2 },
   { kind: 'money', name: 'Geld zählen', icon: '🤑', tagline: '12 Sekunden Münzen sehen, dann den Betrag tippen.', minPlayers: 2 },
   { kind: 'memory', name: 'Memory', icon: '🃏', tagline: 'Alle Paare finden – wer am längsten braucht, trinkt.', minPlayers: 2 },
-  { kind: 'beerfill', name: 'Bierglas füllen', icon: '🍺', tagline: 'Blind genau die Zielmenge einschenken.', minPlayers: 2 },
+  { kind: 'beerfill', name: 'Bierglas füllen', icon: '🍺', tagline: 'Gedrückt halten und genau die Zielmenge einschenken.', minPlayers: 2 },
   { kind: 'timestop', name: 'Time Stop', icon: '⏱', tagline: 'Blind genau bei der Zielzeit stoppen.', minPlayers: 2 },
   { kind: 'twominds', name: '2 Dumme 1 Gedanke', icon: '🧠', tagline: 'Zwei Teams, eine Kategorie – 3, 2, 1, sagt alle dasselbe!', minPlayers: 4 },
   { kind: 'ehrenlos', name: 'Ehrenlose Schätzrunde', icon: '💀', tagline: 'Geschmacklose Frage, echte Zahl – wer am nächsten dran ist, verteilt.', minPlayers: 2 },

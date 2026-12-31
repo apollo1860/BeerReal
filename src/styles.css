@@ -2507,64 +2507,40 @@ input:not([type='checkbox']):focus {
   border-radius: 0 20px 20px 0;
 }
 
-.beer-cover {
+.beer-inner {
   position: absolute;
   inset: 0;
-  z-index: 2;
   overflow: hidden;
   border-radius: 0 0 18px 18px;
-  /* Steinkrug-Look: undurchsichtig */
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 14px),
-    linear-gradient(180deg, #3a3329, #2a251f);
   pointer-events: none;
-  transition: background 0.4s;
 }
-.beer-glass.filled .beer-cover {
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 14px),
-    linear-gradient(180deg, #4a3b22, #3a2e1a);
-}
-.beer-q {
+.beer-liquid {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 4rem;
-  font-weight: 900;
-  color: rgba(255, 255, 255, 0.22);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #f9c900, #e69500);
 }
-/* Schaum, wo der Strahl im Krug landet */
-.beer-foam {
+/* Schaumkrone oben auf dem Bier */
+.beer-head {
   position: absolute;
+  left: 0;
+  right: 0;
   top: -10px;
-  left: 50%;
-  width: 0;
-  height: 0;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, #fffbea 0 45%, rgba(255, 245, 210, 0.6) 46% 70%, transparent 71%);
-  transition: width 0.2s, height 0.2s;
+  height: 12px;
+  background: #fffbea;
+  border-radius: 6px 6px 2px 2px;
 }
-.beer-glass.pouring .beer-foam {
-  width: 56px;
-  height: 34px;
-  animation: foam 0.35s ease-in-out infinite alternate;
-}
-@keyframes foam {
-  to {
-    width: 64px;
-    height: 38px;
-  }
+.beer-liquid[style*='height: 0%'] .beer-head {
+  display: none;
 }
 .beer-bubble {
   position: absolute;
-  bottom: -8px;
-  width: 7px;
-  height: 7px;
+  bottom: 4px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 214, 10, 0.75);
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
   opacity: 0;
 }
 .beer-glass.pouring .beer-bubble {
@@ -2575,11 +2551,11 @@ input:not([type='checkbox']):focus {
     transform: translateY(0);
     opacity: 0;
   }
-  15% {
-    opacity: 1;
+  20% {
+    opacity: 0.9;
   }
   100% {
-    transform: translateY(-200px);
+    transform: translateY(-120px);
     opacity: 0;
   }
 }
@@ -2596,6 +2572,7 @@ input:not([type='checkbox']):focus {
 
 .beer-stream {
   position: absolute;
+  z-index: 1;
   left: 50%;
   top: -26px;
   width: 10px;
@@ -2608,7 +2585,7 @@ input:not([type='checkbox']):focus {
 }
 
 .beer-glass.pouring .beer-stream {
-  height: 36px;
+  height: 228px;
 }
 .beer-glass.pouring {
   animation: pour-shake 0.18s linear infinite alternate;

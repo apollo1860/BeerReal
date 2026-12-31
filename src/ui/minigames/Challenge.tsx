@@ -53,7 +53,7 @@ const RULES: Record<ChallengeMini['kind'], string> = {
   addition: `Du siehst ${CHALLENGE_CONFIG.showSeconds} Sekunden lang eine Rechnung. Danach das Ergebnis eintippen. Wer am weitesten daneben liegt, trinkt.`,
   money: `Du siehst ${CHALLENGE_CONFIG.showSeconds} Sekunden lang einen Haufen Münzen. Danach den Betrag eintippen. Wer am weitesten daneben liegt, trinkt.`,
   memory: `Finde alle ${CHALLENGE_CONFIG.memoryPairs} Paare so schnell wie möglich. Wer am längsten braucht, trinkt.`,
-  beerfill: 'Halte das Glas gedrückt, um einzuschenken – du siehst aber nicht, wie voll es ist. Wer am weitesten von der Zielmenge weg ist, trinkt.',
+  beerfill: 'Halte das Glas gedrückt, um einzuschenken. Wer am weitesten von der Zielmenge weg ist, trinkt.',
   timestop: 'Starte die Uhr und stopp sie blind genau bei der Zielzeit. Wer am weitesten daneben liegt, trinkt.',
 };
 
@@ -350,13 +350,14 @@ function BeerFill({ target, onSubmit }: { target: number; onSubmit: (v: number) 
         onContextMenu={(e) => e.preventDefault()}
       >
         <span className="beer-stream" />
-        {/* Undurchsichtiger Krug: man sieht es schäumen, aber nicht, wie voll er ist */}
-        <span className="beer-cover">
-          <span className="beer-foam" />
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <span key={i} className="beer-bubble" style={{ left: `${14 + i * 14}%`, animationDelay: `${(i * 0.23) % 0.9}s` }} />
-          ))}
-          <span className="beer-q">?</span>
+        {/* Bier steigt sichtbar, mit Schaumkrone und Blasen */}
+        <span className="beer-inner">
+          <span className="beer-liquid" style={{ height: `${(fill / CHALLENGE_CONFIG.beerMax) * 100}%` }}>
+            <span className="beer-head" />
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span key={i} className="beer-bubble" style={{ left: `${14 + i * 14}%`, animationDelay: `${(i * 0.23) % 0.9}s` }} />
+            ))}
+          </span>
         </span>
         <span className="beer-scale">1 l</span>
       </div>
