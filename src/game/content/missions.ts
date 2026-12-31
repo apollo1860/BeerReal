@@ -101,6 +101,7 @@ function NEW_MISSIONS(): MissionTemplate[] {
     ...both('water', 'Bring {t} dazu, freiwillig ein Glas Wasser zu trinken.', 'Bring jemanden dazu, freiwillig ein Glas Wasser zu trinken.', { ...HARD, proof: 'Foto zeigen' }),
     ...solo('silence', 'Schaff es, dass die ganze Runde 10 Sekunden lang still ist.', { ...HARD, proof: 'Video zeigen' }),
     ...both('handshake', 'Erfinde mit {t} einen eigenen Handschlag und macht ihn zweimal.', 'Erfinde mit jemandem einen eigenen Handschlag und macht ihn zweimal.', { ...HARD, proof: 'Video zeigen' }),
+    ...solo('wiki-of-the-day', 'Schau dir auf Wikipedia den „Artikel des Tages“ an. Dann starte den Timer, wann du willst: 5 Minuten am Stück dreht sich bei dir alles um dieses Thema – bau es in jede Antwort ein, lenk jedes Gespräch dorthin, streu Fakten daraus ein. Keiner darf merken, dass das eine Mission ist. Du hast nur einen Versuch.', { ...HARD, proof: 'Artikel zeigen', selfTimer: 300 }),
     ...solo('only-yes', 'Sag 5 Minuten lang nur „Ja“ – egal, was man dich fragt oder zu dir sagt. Wann du anfängst, bestimmst du selbst – starte dafür den Timer, wenn du so weit bist. Du hast nur einen Versuch.', { ...HARD, proof: 'Timer zeigen', selfTimer: 300 }),
     ...solo('cheers-each', 'Stoß mit jeder Person in der Runde einzeln an, ohne dass jemand fragt, warum.', { ...MEDIUM, proof: 'Zeuge' }),
     ...both('fetch-me', 'Bring {t} dazu, aufzustehen und dir etwas zu holen.', 'Bring jemanden dazu, aufzustehen und dir etwas zu holen.', { ...MEDIUM, proof: 'Zeuge' }),
