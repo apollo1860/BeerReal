@@ -264,7 +264,7 @@ describe('Geheime Missionen: Häufigkeit und keine Wiederholung', () => {
       g.advance(60_000);
       // Missionen sofort erledigen, damit alle wieder frei sind
       for (const m of g.state.missions.filter((m) => m.status === 'active')) {
-        g.act({ type: 'resolveMission', by: m.playerId, missionId: m.id, success: true });
+        g.act({ type: 'resolveMission', by: m.playerId, missionId: m.id, success: !m.selfTimer });
       }
       for (const d of [...g.state.distributions]) {
         const other = g.state.players.find((p) => p.id !== d.playerId)!.id;
@@ -539,5 +539,33 @@ describe('Mehrheit gewinnt', () => {
     g.act({ type: 'vote', by: 'p1', cardId: card.id, targetId: '1' });
     g.act({ type: 'vote', by: 'p2', cardId: card.id, targetId: '1' });
     expect(g.state.card!.result!.loserIds).toEqual([]);
+  });
+});
+
+describe('Missionen mit eigenem Timer', () => {
+  it('Timer startet man selbst, nur einmal; „geschafft“ erst nach Ablauf', () => {
+    const g = setup(3);
+    g.act({ type: 'start', by: 'p1' });
+    const s = g.state;
+    s.missions.push({
+      id: 'mx',
+      templateId: 'only-yes',
+      playerId: 'p2',
+      targetIds: [],
+      text: 'Sag 5 Minuten lang nur „Ja“',
+      reward: 3,
+      penalty: 2,
+      issuedAt: 0,
+      deadline: null,
+      status: 'active',
+      selfTimer: 300,
+    });
+    expect(() => g.act({ type: 'resolveMission', by: 'p2', missionId: 'mx', success: true })).toThrow('Starte erst');
+    g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'mx' });
+    expect(() => g.act({ type: 'startMissionTimer', by: 'p2', missionId: 'mx' })).toThrow('nur einen Versuch');
+    expect(() => g.act({ type: 'resolveMission', by: 'p2', missionId: 'mx', success: true })).toThrow('läuft noch');
+    g.advance(301_000);
+    g.act({ type: 'resolveMission', by: 'p2', missionId: 'mx', success: true });
+    expect(g.state.missions.find((m) => m.id === 'mx')!.status).toBe('success');
   });
 });

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sips } from '../game/engine';
 import type { ClientAction, SecretMission } from '../game/types';
 import { Notification } from './Brand';
 import { formatRemaining } from './Countdown';
 import { Ico } from './Icon';
+import { alarm } from './minigames/common';
 
 interface Props {
   /** null = gerade keine Mission. Das Fenster sieht trotzdem genauso aus. */
@@ -90,9 +91,11 @@ export function SecretMissionPanel({ mission, now, send, onCollapse, isNew, onRe
         )}
       </div>
 
+      {mission.selfTimer && <SelfTimer mission={mission} now={now} send={send} />}
+
       {confirming === null ? (
         <div className="row">
-          <button className="btn" onClick={() => setConfirming(true)}>
+          <button className="btn" disabled={!selfTimerDone(mission, now)} onClick={() => setConfirming(true)}>
             <Ico e="✅" /> Geschafft
           </button>
           <button className="btn ghost" onClick={() => setConfirming(false)}>
@@ -119,6 +122,59 @@ export function SecretMissionPanel({ mission, now, send, onCollapse, isNew, onRe
         </div>
       )}
     </section>
+  );
+}
+
+const selfTimerEnd = (m: SecretMission) => (m.selfTimerStartedAt ?? Infinity) + (m.selfTimer ?? 0) * 1000;
+
+/** Ohne eigenen Timer immer „fertig“, sonst erst nach Ablauf. */
+function selfTimerDone(m: SecretMission, now: number) {
+  return !m.selfTimer || now >= selfTimerEnd(m);
+}
+
+/** Eigener Timer: startet man selbst, wann man will – nur ein Versuch. */
+function SelfTimer({ mission, now, send }: { mission: SecretMission; now: number; send: Props['send'] }) {
+  const [asking, setAsking] = useState(false);
+  const started = mission.selfTimerStartedAt !== undefined;
+  const left = selfTimerEnd(mission) - now;
+  const done = started && left <= 0;
+  const wasRunning = useRef(started && left > 0);
+  useEffect(() => {
+    if (started && left > 0) wasRunning.current = true;
+    if (done && wasRunning.current) {
+      wasRunning.current = false;
+      alarm();
+    }
+  }, [started, left, done]);
+
+  if (!started) {
+    return asking ? (
+      <div className="row self-timer">
+        <span className="grow">Jetzt starten? Du hast nur einen Versuch.</span>
+        <button
+          className="btn primary"
+          onClick={() => {
+            send({ type: 'startMissionTimer', missionId: mission.id });
+            setAsking(false);
+          }}
+        >
+          Los
+        </button>
+        <button className="btn ghost" onClick={() => setAsking(false)}>
+          Noch nicht
+        </button>
+      </div>
+    ) : (
+      <button className="btn primary self-timer" onClick={() => setAsking(true)}>
+        <Ico e="⏱" /> Timer starten ({formatRemaining((mission.selfTimer ?? 0) * 1000)})
+      </button>
+    );
+  }
+  return (
+    <div className={`self-timer-run ${done ? 'done' : ''}`}>
+      <Ico e="⏱" />
+      {done ? <strong>Zeit um – geschafft? Dann melde es!</strong> : <strong>Noch {formatRemaining(left)}</strong>}
+    </div>
   );
 }
 

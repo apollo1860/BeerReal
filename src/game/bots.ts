@@ -62,6 +62,11 @@ export function botDecide(s: GameState, me: PlayerId, ctx: BotContext, mem: BotM
       outcome: rng() < 0.6 ? 'success' : 'fail',
     });
     if (now >= plan.at) {
+      // Missionen mit eigenem Timer: erst starten, dann nach Ablauf melden
+      if (mission.selfTimer && plan.outcome === 'success') {
+        if (!mission.selfTimerStartedAt) return { type: 'startMissionTimer', missionId: mission.id };
+        if (now < mission.selfTimerStartedAt + mission.selfTimer * 1000) return null;
+      }
       return { type: 'resolveMission', missionId: mission.id, success: plan.outcome === 'success' };
     }
   }

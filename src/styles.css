@@ -2581,3 +2581,24 @@ input:not([type='checkbox']):focus {
 .ch-ranking li.me span:first-child {
   font-weight: 800;
 }
+
+/* Eigener Timer bei Missionen */
+.self-timer {
+  margin-top: 10px;
+}
+
+.self-timer-run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(191, 90, 242, 0.15);
+  font-variant-numeric: tabular-nums;
+}
+
+.self-timer-run.done {
+  background: rgba(48, 209, 88, 0.15);
+  color: #30d158;
+}

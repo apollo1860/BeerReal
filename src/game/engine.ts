@@ -246,10 +246,23 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       return s;
     }
 
+    case 'startMissionTimer': {
+      const mission = s.missions.find((m) => m.id === action.missionId);
+      if (!mission || mission.playerId !== by) throw new GameError('Mission nicht gefunden.');
+      if (mission.status !== 'active') throw new GameError('Diese Mission ist schon vorbei.');
+      if (!mission.selfTimer) throw new GameError('Diese Mission hat keinen Timer.');
+      if (mission.selfTimerStartedAt) throw new GameError('Der Timer läuft schon – du hast nur einen Versuch.');
+      mission.selfTimerStartedAt = ctx.now;
+      return s;
+    }
     case 'resolveMission': {
       const mission = s.missions.find((m) => m.id === action.missionId);
       if (!mission || mission.playerId !== by) throw new GameError('Mission nicht gefunden.');
       if (mission.status !== 'active') throw new GameError('Diese Mission ist schon vorbei.');
+      if (action.success && mission.selfTimer) {
+        const end = (mission.selfTimerStartedAt ?? Infinity) + mission.selfTimer * 1000;
+        if (ctx.now < end) throw new GameError(mission.selfTimerStartedAt ? 'Der Timer läuft noch.' : 'Starte erst den Timer.');
+      }
       mission.resolvedAt = ctx.now;
       if (action.success) {
         mission.status = 'success';
@@ -743,6 +756,7 @@ export function issueMission(s: GameState, ctx: EngineContext): SecretMission | 
     // Kein Zeitlimit mehr: Wer es nicht schafft, gibt irgendwann selbst auf.
     deadline: null,
     status: 'active',
+    ...(template.selfTimer ? { selfTimer: template.selfTimer } : {}),
   };
   s.missions.push(mission);
   remember(s, template.id);
