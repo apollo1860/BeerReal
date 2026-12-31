@@ -83,7 +83,7 @@ const STEPS: Step[] = [
     target: '[aria-label="Notizen"]',
     icon: '📝',
     title: 'Notizen',
-    text: 'Bis zu 4 Absätze für dich allein – z. B. für Missionen, Punkte oder Ideen. Sie bleiben auf deinem Handy und werden gelöscht, wenn du den Raum verlässt.',
+    text: 'Ein Notizfeld für dich allein – z. B. für Missionen, Punkte oder Ideen. Sie bleiben auf deinem Handy und werden gelöscht, wenn du den Raum verlässt.',
   },
   {
     target: '[aria-label="Menü"]',

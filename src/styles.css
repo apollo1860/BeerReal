@@ -3028,17 +3028,6 @@ input:not([type='checkbox']):focus {
 .notes .notes-body > p {
   margin: 0;
 }
-.note-block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.note-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 22px;
-}
 .note-clear {
   font: inherit;
   font-size: 0.8rem;
@@ -3054,7 +3043,7 @@ input:not([type='checkbox']):focus {
   line-height: 1.45;
   width: 100%;
   box-sizing: border-box;
-  min-height: 84px;
+  min-height: 45vh;
   resize: none;
   overflow: hidden;
   padding: 12px 14px;
