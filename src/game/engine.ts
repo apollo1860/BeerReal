@@ -600,13 +600,18 @@ function pushBack(s: GameState, card: ActiveCard | null) {
 }
 
 export function drawCard(s: GameState, ctx: EngineContext): ActiveCard {
-  const allowed = CARD_TEMPLATES.filter((t) => cardAllowed(t, s));
+  const usedGroups = s.usedCardGroups ?? [];
+  const allowed = CARD_TEMPLATES.filter((t) => cardAllowed(t, s) && !(t.group && usedGroups.includes(t.group)));
   const fresh = allowed.filter((t) => !s.recentTemplates.includes(t.id));
   const pool = fresh.length > 0 ? fresh : allowed;
 
   const kinds = [...new Set(pool.map((t) => t.kind))];
   const kind = pickWeighted<CardKind>(ctx.rng, kinds, (k) => CARD_KIND_WEIGHTS[k]);
-  const template = pick(ctx.rng, pool.filter((t) => t.kind === kind));
+  // Varianten einer Gruppe zählen zusammen wie eine Karte
+  const ofKind = pool.filter((t) => t.kind === kind);
+  const key = pick(ctx.rng, [...new Set(ofKind.map((t) => t.group ?? t.id))]);
+  const template = pick(ctx.rng, ofKind.filter((t) => (t.group ?? t.id) === key));
+  if (template.group) s.usedCardGroups = [...usedGroups, template.group];
 
   const players = shuffle(ctx.rng, s.players);
   const n = template.sips ? randRange(ctx.rng, template.sips) : 0;

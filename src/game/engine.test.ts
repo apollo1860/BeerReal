@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, issueMission, issueOffer, OFFER_RESPONSE_MS } from './engine';
+import { applyAction, createGame, drawCard, issueMission, issueOffer, OFFER_RESPONSE_MS } from './engine';
+import { CARD_TEMPLATES } from './content/cards';
 import { seededRng } from './random';
 import { GameError, type Action, type EngineContext, type GameState } from './types';
 import { privateView, publicView, viewFor } from './view';
@@ -602,5 +603,25 @@ describe('Angebot mit eigenem Ausgang', () => {
     g.act({ type: 'completeOffer', by: 'p2', offerId: 'ox', done: false });
     const diff = g.state.players.map((p, i) => p.stats.sipsDrunk - before[i]);
     expect(diff).toEqual([2, 4, 2]);
+  });
+});
+
+describe('Kartengruppen', () => {
+  it('bringt pro Spiel höchstens eine Variante einer Gruppe', () => {
+    const groupOf = new Map(CARD_TEMPLATES.filter((t) => t.group).map((t) => [t.id, t.group!]));
+    expect(groupOf.size).toBeGreaterThan(1);
+    for (let seed = 1; seed <= 5; seed++) {
+      const g = setup(4, seed);
+      const s = structuredClone(g.state);
+      s.phase = 'playing';
+      const seen: string[] = [];
+      for (let i = 0; i < 1500; i++) {
+        const card = drawCard(s, g.ctx());
+        const group = groupOf.get(card.templateId);
+        if (group) seen.push(group);
+      }
+      expect(seen.length).toBeGreaterThan(0);
+      expect(new Set(seen).size).toBe(seen.length);
+    }
   });
 });

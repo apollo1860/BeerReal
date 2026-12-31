@@ -150,6 +150,10 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   c('task', '{p1}, nenne für jede Person hier ein Tier, das zu ihr passt. Wer beleidigt ist, trinkt {n}.', { sips: [1, 2] }),
   c('task', '{p1}, schreib deiner Mutter oder deinem Vater „Ich hab dich lieb“ – oder trink {n}.', { sips: [2, 3] }),
   // --- Wer würde eher -----------------------------------------------------
+  c('vote', 'Wer würde sein Kind am ehesten Pumuckl nennen?', { sips: [2, 3], group: 'baby-name' }),
+  c('vote', 'Wer würde sein Kind am ehesten Chanel nennen?', { sips: [2, 3], group: 'baby-name' }),
+  c('vote', 'Wer würde sein Kind am ehesten Gucci nennen?', { sips: [2, 3], group: 'baby-name' }),
+  c('vote', 'Wer würde sein Kind am ehesten Legolas nennen?', { sips: [2, 3], group: 'baby-name' }),
   c('vote', 'Wer würde eher bei einem Date einschlafen?', { sips: [2, 3] }),
   c('vote', 'Wer würde eher eine Nacht im Gefängnis verbringen?', { sips: [2, 3] }),
   c('vote', 'Wer würde eher seinen Ex zurücknehmen?', { sips: [2, 3] }),

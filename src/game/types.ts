@@ -54,6 +54,8 @@ export interface CardTemplate {
   timer?: { label: string; seconds?: number };
   /** Nur bei kind === 'split': die zwei Antworten */
   options?: [string, string];
+  /** Varianten derselben Karte teilen sich eine Gruppe – pro Spiel kommt nur eine davon. */
+  group?: string;
   /**
    * Gilt über die Karte hinaus – das Spiel merkt sich das und meldet, wenn es
    * vorbei ist. text = was am Ende gemeldet wird (mit {p1} …).
@@ -389,6 +391,8 @@ export interface GameState {
   /** Spielbeginn / -ende (für die Highlights am Ende) */
   startedAt?: number;
   endedAt?: number;
+  /** Kartengruppen, aus denen schon eine Variante kam */
+  usedCardGroups?: string[];
   players: Player[];
   settings: Settings;
   card: ActiveCard | null;
