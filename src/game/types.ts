@@ -252,7 +252,7 @@ export interface Settings {
 
 export type ChallengeKind = 'addition' | 'money' | 'memory' | 'beerfill' | 'timestop';
 
-export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | 'numberduel' | 'twominds' | ChallengeKind;
+export type MiniKind = 'imposter' | 'abc' | 'glasklar' | 'timeline' | 'horses' | 'numberduel' | 'twominds' | 'ehrenlos' | ChallengeKind;
 
 export interface MiniResult {
   /** Wer trinkt wie viel */
@@ -418,7 +418,21 @@ export interface TwoMindsMini extends MiniBase {
   log: { team: 0 | 1; category: string; same: boolean }[];
 }
 
-export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini | NumberDuelMini | TwoMindsMini;
+/** Ehrenlose Schätzrunde: alle schätzen eine (geschmacklose) Zahl, wer am nächsten dran ist, verteilt. */
+export interface EhrenlosMini extends MiniBase {
+  kind: 'ehrenlos';
+  phase: 'play';
+  question: string;
+  /** bis zur Auflösung 0 in der öffentlichen Sicht */
+  answer: number;
+  unit: string;
+  note: string;
+  answers: Record<PlayerId, number>;
+  /** nur noch eine Person fehlt → bis hier hat sie Zeit */
+  lastCallAt: number | null;
+}
+
+export type MiniGame = ImposterMini | AbcMini | GlasklarMini | TimelineMini | HorsesMini | ChallengeMini | NumberDuelMini | TwoMindsMini | EhrenlosMini;
 
 export type MiniMove =
   | { a: 'answer'; text: string }

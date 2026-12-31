@@ -163,6 +163,14 @@ function miniDecision(s: GameState, me: PlayerId, isHost: boolean, rng: () => nu
       if (m.phase === 'guess' && !m.guesses[me]) return { a: 'guess', guess: chance(rng, 0.5) ? 'earlier' : 'later' };
       if (m.phase === 'reveal' && isHost) return { a: 'next' };
       return null;
+    case 'ehrenlos': {
+      if (typeof m.answers[me] === 'number') return null;
+      const r = botSeed(me, m.id);
+      if ((now - m.startedAt) / 1000 < 5 + (r % 8)) return null;
+      // grob daneben: Faktor zwischen 0,3 und 3
+      const factor = Math.exp((rng() * 2 - 1) * Math.log(3));
+      return { a: 'submit', value: m.answer > 0 ? Math.max(0, Math.round(m.answer * factor)) : randInt(rng, 1, 1000) };
+    }
     case 'twominds': {
       const team = twoMindsTeam(m);
       const jitter = (botSeed(me, `${m.id}-${m.round}`) % 1500);

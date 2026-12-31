@@ -3,6 +3,7 @@ import { GLASKLAR_QUESTIONS } from '../content/glasklar';
 import { IMPOSTER_CATEGORIES } from '../content/imposter';
 import { SONGS } from '../content/songs';
 import { TWO_MINDS_CATEGORIES } from '../content/twominds';
+import { EHRENLOS_QUESTIONS } from '../content/ehrenlos';
 import { pick, randInt, shuffle } from '../random';
 import {
   GameError,
@@ -22,6 +23,7 @@ import {
   type TimelineMini,
   NumberDuelMini,
   TwoMindsMini,
+  EhrenlosMini,
 } from '../types';
 import { GLASKLAR_CONFIG, computeFills, drinkSips } from './glasklar';
 import { CHALLENGE_CONFIG, cleanValue, formatDiff, isChallengeKind, makePuzzle, rankChallenge } from './challenge';
@@ -53,6 +55,7 @@ export const MINI_GAMES: MiniInfo[] = [
   { kind: 'beerfill', name: 'Bierglas füllen', icon: '🍺', tagline: 'Blind genau die Zielmenge einschenken.', minPlayers: 2 },
   { kind: 'timestop', name: 'Time Stop', icon: '⏱', tagline: 'Blind genau bei der Zielzeit stoppen.', minPlayers: 2 },
   { kind: 'twominds', name: '2 Dumme 1 Gedanke', icon: '🧠', tagline: 'Zwei Teams, eine Kategorie – 3, 2, 1, sagt alle dasselbe!', minPlayers: 4 },
+  { kind: 'ehrenlos', name: 'Ehrenlose Schätzrunde', icon: '💀', tagline: 'Geschmacklose Frage, echte Zahl – wer am nächsten dran ist, verteilt.', minPlayers: 2 },
   { kind: 'numberduel', name: 'Zahlen-Duell', icon: '🎲', tagline: 'Gebt euch eine geheime Zahl und erratet eure mit max. 7 Fragen.', minPlayers: 2 },
 ];
 
@@ -216,6 +219,11 @@ export function startMini(s: GameState, ctx: EngineContext, h: MiniHelpers, want
       } satisfies TwoMindsMini;
       break;
     }
+    case 'ehrenlos': {
+      const [question, answer, unit, note] = freshPick(s, ctx, EHRENLOS_QUESTIONS, (q) => `eh:${q[0]}`);
+      mini = { ...base, kind, phase: 'play', question, answer, unit, note, answers: {}, lastCallAt: null } satisfies EhrenlosMini;
+      break;
+    }
     case 'numberduel': {
       const [a, b] = shuffle(ctx.rng, s.players).map((p) => p.id);
       mini = {
@@ -277,6 +285,8 @@ export function miniMove(s: GameState, ctx: EngineContext, h: MiniHelpers, by: P
       return timelineMove(s, ctx, h, mini, by, move, requireHost);
     case 'horses':
       return horsesMove(s, ctx, mini, by, move, requireHost);
+    case 'ehrenlos':
+      return ehrenlosMove(s, ctx, h, mini, by, move, requireHost);
     case 'twominds':
       return twoMindsMove(s, ctx, h, mini, move, requireHost);
     case 'numberduel':
@@ -347,6 +357,54 @@ function resolveChallenge(s: GameState, ctx: EngineContext, h: MiniHelpers, m: C
 
 function invalid(): never {
   throw new GameError('Das passt gerade nicht.');
+}
+
+// ---------------------------------------------------------------- Ehrenlose Schätzrunde
+
+export const EHRENLOS = {
+  winnerGives: 2,
+  /** Wenn nur noch eine Person fehlt, hat sie noch so lange */
+  lastCallSeconds: 30,
+  maxValue: 1e15,
+};
+
+function ehrenlosMove(s: GameState, ctx: EngineContext, h: MiniHelpers, m: EhrenlosMini, by: PlayerId, move: MiniMove, requireHost: () => void) {
+  switch (move.a) {
+    case 'submit': {
+      if (typeof m.answers[by] === 'number') throw new GameError('Du hast schon geschätzt.');
+      const v = move.value;
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > EHRENLOS.maxValue) invalid();
+      m.answers[by] = Math.round(v);
+      checkEhrenlos(s, ctx, h, m);
+      return;
+    }
+    case 'resolve':
+      requireHost();
+      if (Object.keys(m.answers).length === 0) throw new GameError('Es hat noch niemand geschätzt.');
+      resolveEhrenlos(s, ctx, h, m);
+      return;
+    default:
+      invalid();
+  }
+}
+
+function checkEhrenlos(s: GameState, ctx: EngineContext, h: MiniHelpers, m: EhrenlosMini) {
+  const missing = s.players.filter((p) => typeof m.answers[p.id] !== 'number');
+  if (missing.length === 0) return resolveEhrenlos(s, ctx, h, m);
+  if (missing.length === 1 && s.players.length > 1 && m.lastCallAt === null) m.lastCallAt = ctx.now + EHRENLOS.lastCallSeconds * 1000;
+}
+
+function resolveEhrenlos(s: GameState, ctx: EngineContext, h: MiniHelpers, m: EhrenlosMini) {
+  const rows = Object.entries(m.answers)
+    .filter(([id]) => s.players.some((p) => p.id === id))
+    .map(([id, v]) => ({ id, diff: Math.abs(v - m.answer) }));
+  const best = Math.min(...rows.map((r) => r.diff));
+  const winners = rows.filter((r) => r.diff === best).map((r) => r.id);
+  const answer = m.answer.toLocaleString('de-DE');
+  const text = winners.length
+    ? `Richtig: ${answer} ${m.unit}. ${winners.map((id) => h.name(s, id)).join(' & ')} ${best === 0 ? 'lag genau richtig' : 'war am nächsten dran'}.`
+    : `Richtig: ${answer} ${m.unit}.`;
+  finish(s, ctx, h, m, { sips: {}, give: Object.fromEntries(winners.map((id) => [id, EHRENLOS.winnerGives])), text });
 }
 
 // ---------------------------------------------------------------- 2 Dumme 1 Gedanke
@@ -734,6 +792,7 @@ export function miniTickDue(s: GameState, now: number): boolean {
   if (!m || m.result) return false;
   if (m.kind === 'abc') return m.endsAt <= now;
   if (m.kind === 'glasklar') return m.lastCallAt !== null && m.lastCallAt <= now;
+  if (m.kind === 'ehrenlos') return m.lastCallAt !== null && m.lastCallAt <= now;
   if (m.kind === 'horses') return m.phase === 'race' && (m.raceEndsAt ?? Infinity) <= now;
   if (isChallengeKind(m.kind)) return m.phase === 'play' && (m as ChallengeMini).lastCallAt !== null && (m as ChallengeMini).lastCallAt! <= now;
   return false;
@@ -745,6 +804,7 @@ export function miniTick(s: GameState, ctx: EngineContext, h: MiniHelpers) {
   if (m.kind === 'abc') resolveAbc(s, ctx, h, m);
   else if (m.kind === 'glasklar') resolveGlasklar(s, ctx, h, m);
   else if (m.kind === 'horses') resolveHorses(s, ctx, h, m);
+  else if (m.kind === 'ehrenlos') resolveEhrenlos(s, ctx, h, m);
   else if (isChallengeKind(m.kind)) resolveChallenge(s, ctx, h, m as ChallengeMini);
 }
 
@@ -791,6 +851,10 @@ export function miniRemovePlayer(s: GameState, ctx: EngineContext, h: MiniHelper
       delete m.guesses[id];
       delete m.tally[id];
       if (m.phase === 'guess' && s.players.length > 0 && s.players.every((p) => m.guesses[p.id])) revealSong(s, h, m);
+      return;
+    case 'ehrenlos':
+      delete m.answers[id];
+      if (s.players.length > 0) checkEhrenlos(s, ctx, h, m);
       return;
     case 'twominds':
       m.teams = [m.teams[0].filter((p) => p !== id), m.teams[1].filter((p) => p !== id)];

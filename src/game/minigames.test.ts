@@ -15,6 +15,7 @@ import {
   type MiniKind,
   type NumberDuelMini,
   type TwoMindsMini,
+  type EhrenlosMini,
   type TimelineMini,
 } from './types';
 import { privateView, publicView, viewFor } from './view';
@@ -497,5 +498,30 @@ describe('2 Dumme 1 Gedanke', () => {
     for (const id of m.teams[0]) expect(r.sips[id]).toBe(4);
     for (const id of m.teams[1]) expect(r.sips[id]).toBe(2);
     for (const id of g.ids()) expect(g.sips(id) - before[id]).toBe(r.sips[id]);
+  });
+});
+
+describe('Ehrenlose Schätzrunde', () => {
+  it('Antwort geheim, am nächsten dran verteilt 2 (Gleichstand: alle Besten)', () => {
+    const g = setup(4);
+    const m = g.start('ehrenlos') as unknown as EhrenlosMini;
+    expect(m.answer).toBeGreaterThan(0);
+    expect((publicView(g.state).mini as unknown as EhrenlosMini).answer).toBe(0);
+    const a = m.answer;
+    g.move('p1', { a: 'submit', value: a + 10 });
+    expect(JSON.stringify(publicView(g.state).mini)).not.toContain(String(a + 10));
+    g.move('p2', { a: 'submit', value: Math.max(0, a - 10) === a - 10 ? a - 10 : a + 10 });
+    g.move('p3', { a: 'submit', value: a * 5 + 100 });
+    g.move('p4', { a: 'submit', value: a * 6 + 100 });
+    const r = (g.state.mini as unknown as EhrenlosMini).result!;
+    expect(r.give).toEqual({ p1: 2, p2: 2 });
+    expect(r.sips).toEqual({});
+  });
+
+  it('alle 150 Fragen sind eindeutig und haben positive Antworten', async () => {
+    const { EHRENLOS_QUESTIONS } = await import('./content/ehrenlos');
+    expect(EHRENLOS_QUESTIONS.length).toBeGreaterThanOrEqual(150);
+    expect(new Set(EHRENLOS_QUESTIONS.map((q) => q[0])).size).toBe(EHRENLOS_QUESTIONS.length);
+    for (const q of EHRENLOS_QUESTIONS) expect(q[1]).toBeGreaterThan(0);
   });
 });
