@@ -348,13 +348,13 @@ export function applyAction(state: GameState, action: Action, ctx: EngineContext
       let total = 0;
       for (const [id, n] of entries) {
         if (!Number.isInteger(n)) throw new GameError('Nur ganze Schlücke, bitte.');
-        if (id === by) throw new GameError('Du kannst dir nicht selbst Schlücke geben.');
         if (!s.players.some((p) => p.id === id)) throw new GameError('Unbekannter Spieler.');
         total += n;
       }
       if (total !== dist.sips) throw new GameError(`Du musst genau ${sips(dist.sips)} verteilen.`);
       for (const [id, n] of entries) drink(s, id, n);
-      me.stats.sipsGiven += total;
+      // An sich selbst verteilte Schlücke zählen als getrunken, nicht als verteilt
+      me.stats.sipsGiven += entries.reduce((sum, [id, n]) => (id === by ? sum : sum + n), 0);
       s.distributions = s.distributions.filter((d) => d !== dist);
       const list = entries.map(([id, n]) => `${playerName(s, id)} ${n}`).join(', ');
       addFeed(s, ctx, '🍺', `${me.name} verteilt: ${list}.`);

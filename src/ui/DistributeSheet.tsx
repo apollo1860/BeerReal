@@ -11,7 +11,8 @@ interface Props {
 
 export function DistributeSheet({ view, distribution, send }: Props) {
   const [alloc, setAlloc] = useState<Record<string, number>>({});
-  const others = view.players.filter((p) => p.id !== view.me);
+  // Man darf auch sich selbst Schlücke geben – du stehst oben
+  const others = [...view.players].sort((a, b) => Number(b.id === view.me) - Number(a.id === view.me));
   const used = Object.values(alloc).reduce((a, b) => a + b, 0);
   const left = distribution.sips - used;
 
@@ -35,7 +36,7 @@ export function DistributeSheet({ view, distribution, send }: Props) {
         <ul className="distribute-list">
           {others.map((p) => (
             <li key={p.id}>
-              <span className="grow">{p.name}</span>
+              <span className="grow">{p.id === view.me ? `${p.name} (du)` : p.name}</span>
               <button className="icon-btn" onClick={() => change(p.id, -1)} disabled={!alloc[p.id]}>
                 −
               </button>

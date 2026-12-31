@@ -241,6 +241,18 @@ describe('Offene Angebote', () => {
     expect(g.state.players.find((p) => p.id === receiver)!.stats.sipsDrunk).toBe(offer.reward);
   });
 
+  it('man darf Schlücke auch an sich selbst verteilen', () => {
+    const { g, offer } = withOffer();
+    g.act({ type: 'respondOffer', by: offer.playerId, offerId: offer.id, accept: true });
+    g.act({ type: 'completeOffer', by: offer.playerId, offerId: offer.id, done: true });
+    const dist = g.state.distributions.find((d) => d.playerId === offer.playerId)!;
+    const me = () => g.state.players.find((p) => p.id === offer.playerId)!;
+    const before = me().stats.sipsDrunk;
+    g.act({ type: 'distribute', by: offer.playerId, distributionId: dist.id, allocation: { [offer.playerId]: offer.reward } });
+    expect(me().stats.sipsDrunk).toBe(before + offer.reward);
+    expect(me().stats.sipsGiven).toBe(0);
+  });
+
   it('eine geheime und eine öffentliche Aufgabe gleichzeitig sind erlaubt, aber nicht zwei Angebote', () => {
     const g = setup(3);
     g.act({ type: 'start', by: 'p1' });
